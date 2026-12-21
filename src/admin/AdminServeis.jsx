@@ -1,9 +1,64 @@
 import { useMemo, useState } from 'react';
 import { call } from '../api.js';
 import { ErrorBox, Field, Modal, Spinner, useLoad, useToast, WeekNav } from '../ui.jsx';
-import { addDays, cap, cmp, DOW_NOM, dayNum, displayNames, fmtLong, localCls, localCode, mondayOf, monthShort, sortWorkers, tipusLabel, TORN, weekLabel } from '../util.js';
+import { addDays, AREES, cap, cmp, DOW_NOM, dayNum, displayNames, fitxaKey, fmtLong, localCls, localCode, mondayOf, monthShort, sortWorkers, tipusLabel, TORN, weekLabel } from '../util.js';
 
 const key = (o) => `${o.dia}|${o.torn}|${o.lloc}`;
+const areaOf = (w) => (w?.arees || [])[0] || 'Altres';
+const AREA_ORDER = [...AREES, 'Altres'];
+
+// Qui hi ha en un servei: fixos (pel seu horari) + extres confirmats + apuntats pendents
+function peopleOf(slot, workers, apunts) {
+  if (slot.local_tancat) return [];
+  const k = fitxaKey(slot.dia);
+  const out = [];
+  for (const w of workers) {
+    if (w.actiu === false || w.baixa || !k) continue;
+    const h = (w.horari || {})[k];
+    if (h && h[slot.torn] === slot.lloc) out.push({ id: w.id, w, kind: slot.torn === 'v' && h.vr ? 'rot' : 'fix' });
+  }
+  const wMap = new Map(workers.map((w) => [w.id, w]));
+  for (const a of apunts.filter((x) => key(x) === key(slot))) {
+    if (out.some((o) => o.id === a.treballador)) continue;
+    out.push({ id: a.treballador, w: wMap.get(a.treballador), kind: a.confirmat ? 'ok' : 'pend', apunt: a });
+  }
+  const groups = new Map();
+  for (const o of out) groups.set(areaOf(o.w), [...(groups.get(areaOf(o.w)) || []), o]);
+  return [...groups].sort((a, b) => AREA_ORDER.indexOf(a[0]) - AREA_ORDER.indexOf(b[0]));
+}
+
+function People({ groups, label }) {
+  if (!groups.length) return null;
+  const rank = { fix: 0, rot: 1, ok: 2, pend: 3 };
+  return (
+    <span className="plines">
+      {groups.map(([area, ps]) => (
+        <span className="pline" key={area}>
+          <span className="pa">{area}</span>
+          <span className="pn">
+            {[...ps].sort((a, b) => rank[a.kind] - rank[b.kind] || cmp(label(a.id), label(b.id))).map((p) => (
+              <span key={p.id} className={p.kind === 'ok' ? 'who ok' : p.kind === 'pend' ? 'who' : `pfix ${p.kind === 'rot' ? 'rot' : ''}`} title={p.kind === 'rot' ? 'Nit rotativa: un dels rotatius fa festa' : undefined}>{label(p.id)}</span>
+            ))}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// Nom curt: el nom, i la inicial del cognom si n'hi ha més d'un d'igual
+function shortLabels(workers) {
+  const act = workers.filter((w) => w.actiu !== false);
+  const cnt = {};
+  const base = (w) => (w.sobrenom || w.nom || '?').trim();
+  act.forEach((w) => { const n = base(w).toLowerCase(); cnt[n] = (cnt[n] || 0) + 1; });
+  const m = new Map();
+  workers.forEach((w) => {
+    const n = base(w);
+    m.set(w.id, cnt[n.toLowerCase()] > 1 && w.cognom1 ? `${n} ${w.cognom1[0]}.` : n);
+  });
+  return m;
+}
 
 function ServiceModal({ slot, apunts, workers, names, onClose, onChanged }) {
   const toast = useToast();
@@ -15,6 +70,7 @@ function ServiceModal({ slot, apunts, workers, names, onClose, onChanged }) {
   const conf = here.filter((a) => a.confirmat);
   const pend = here.filter((a) => !a.confirmat);
   const wMap = new Map(workers.map((w) => [w.id, w]));
+  const fixos = peopleOf(slot, workers, []).flatMap(([, ps]) => ps);
   const candidates = sortWorkers(workers.filter((w) => w.actiu !== false && !ids.has(w.id)))
     .sort((a, b) => Number((b.locals || []).includes(slot.lloc)) - Number((a.locals || []).includes(slot.lloc)));
 
@@ -51,8 +107,15 @@ function ServiceModal({ slot, apunts, workers, names, onClose, onChanged }) {
               <button className="btn sm" disabled={busy || nota === (slot.nota || '')} onClick={saveNota}>Guardar</button>
             </div>
           </Field>
+          {fixos.length > 0 && (
+            <div className="sect">
+              <h3>Hi van pel seu horari ({fixos.length})</h3>
+              <span className="names">{fixos.map((o) => <span key={o.id} className={`pfix ${o.kind === 'rot' ? 'rot' : ''}`}>{names.get(o.id)}{o.kind === 'rot' ? ' (rotatiu)' : ''}</span>)}</span>
+              {fixos.some((o) => o.kind === 'rot') && <p className="muted xs">Rotatiu: un d'ells fa festa aquesta nit.</p>}
+            </div>
+          )}
           <div className="sect">
-            <h3>Confirmats ({conf.length})</h3>
+            <h3>Extres confirmats ({conf.length})</h3>
             {!conf.length && <p className="muted sm">Encara no hi ha ningú confirmat.</p>}
             {conf.map((a) => (
               <div className="ch" key={a.id}>{person(a)}<button className="btn xs ghost" disabled={busy} onClick={() => setEstat(a.treballador, 'pendent', 'Confirmació treta')}>Treure la confirmació</button></div>
@@ -90,6 +153,7 @@ function ServiceModal({ slot, apunts, workers, names, onClose, onChanged }) {
         </>
       ) : (
         <>
+          {fixos.length > 0 && <p><strong>Hi van pel seu horari:</strong> {fixos.map((o) => `${names.get(o.id)}${o.kind === 'rot' ? ' (rotatiu)' : ''}`).join(', ')}</p>}
           <p className="muted">Si l'obres, els extres el veuran i s'hi podran apuntar.</p>
           <Field label="Què falta (opcional)"><input type="text" value={nota} maxLength={120} placeholder="Ex.: 1 sala" onChange={(e) => setNota(e.target.value)} /></Field>
           <div className="actions">
@@ -117,13 +181,14 @@ export default function AdminServeis({ workers, config, today }) {
   const apunts = data?.apunts || [];
   const pend = apunts.filter((a) => !a.confirmat && slots.get(key(a))?.obert).length;
   const open = (data?.serveis || []).filter((s) => s.obert).length;
-  const short = (id) => (names.get(id) || '?').split(' ')[0];
+  const labels = useMemo(() => shortLabels(workers), [workers]);
+  const short = (id) => labels.get(id) || '?';
 
   return (
     <>
       <div className="page-title">
-        <h2>Serveis on falta gent</h2>
-        <span className="muted sm">Toca una casella per obrir-la, posar què falta o confirmar gent.</span>
+        <h2>Serveis i qui hi va</h2>
+        <span className="muted sm">Toca una casella per obrir-la als extres, posar què falta o confirmar gent.</span>
       </div>
       <WeekNav label={weekLabel(week)} sub={week === cur ? 'Aquesta setmana' : undefined} onPrev={() => setWeek(addDays(week, -7))} onNext={() => setWeek(addDays(week, 7))} />
       {data && (
@@ -139,21 +204,22 @@ export default function AdminServeis({ workers, config, today }) {
         <div className="slist">
           {days.map((d) => {
             const all = locals.flatMap((l) => ['m', 'v'].map((t) => slots.get(key({ dia: d, torn: t, lloc: l })) || { dia: d, torn: t, lloc: l, obert: false }));
-            const shown = all.filter((s) => s.obert || s.local_tancat);
-            const closed = all.filter((s) => !s.obert && !s.local_tancat);
+            const shown = all.filter((s) => s.obert || s.local_tancat || peopleOf(s, workers, apunts).length);
+            const closed = all.filter((s) => !shown.includes(s));
             return (
               <section key={d} className="daygroup">
                 <h3>{cap(fmtLong(d))}</h3>
                 {shown.map((s) => {
                   const here = apunts.filter((a) => key(a) === key(s));
+                  const groups = peopleOf(s, workers, apunts);
                   return (
-                    <button key={key(s)} className={`srow ${s.local_tancat ? 'shut' : 'open'} ${localCls(s.lloc)}`} onClick={() => setSel(s)}>
+                    <button key={key(s)} className={`srow ${s.local_tancat ? 'shut' : s.obert ? 'open' : 'fixed'} ${localCls(s.lloc)}`} onClick={() => setSel(s)}>
                       <span className="sr1"><b>{s.lloc}</b> {TORN[s.torn].toLowerCase()}</span>
                       <span className="sr2">
-                        {s.local_tancat ? 'Local tancat' : here.length ? `${here.filter((a) => a.confirmat).length} confirmats, ${here.filter((a) => !a.confirmat).length} pendents` : 'Obert, ningú encara'}
+                        {s.local_tancat ? 'Local tancat' : !s.obert ? 'No està obert per a extres' : here.length ? `Extres: ${here.filter((a) => a.confirmat).length} confirmats, ${here.filter((a) => !a.confirmat).length} pendents` : 'Obert per a extres'}
                         {s.obert && s.nota ? `. Falta: ${s.nota}` : ''}
                       </span>
-                      {s.obert && here.length > 0 && <span className="ppl">{here.map((a) => <span key={a.id} className={`who ${a.confirmat ? 'ok' : ''}`}>{short(a.treballador)}</span>)}</span>}
+                      <People groups={groups} label={short} />
                     </button>
                   );
                 })}
@@ -178,19 +244,19 @@ export default function AdminServeis({ workers, config, today }) {
                 <div className={`rl ${localCls(l)}`}><b>{l}</b><span>{TORN[t]}</span></div>
                 {days.map((d) => {
                   const s = slots.get(key({ dia: d, torn: t, lloc: l })) || { dia: d, torn: t, lloc: l, obert: false };
-                  const here = apunts.filter((a) => key(a) === key(s)).sort((a, b) => Number(b.confirmat) - Number(a.confirmat) || cmp(short(a.treballador), short(b.treballador)));
+                  const here = apunts.filter((a) => key(a) === key(s));
+                  const groups = peopleOf(s, workers, apunts);
                   return (
-                    <button key={d} className={`slot ${s.local_tancat ? 'shut' : s.obert ? 'open' : 'closed'} ${localCls(l)}`} onClick={() => setSel(s)} aria-label={`${l}, ${TORN[t]}, ${fmtLong(d)}${s.obert ? ', obert' : ', tancat'}`}>
-                      {s.obert ? (
-                        <>
-                          <span className="cnt">{here.length ? `${here.filter((a) => a.confirmat).length} confirmats, ${here.filter((a) => !a.confirmat).length} pendents` : 'Obert, ningú encara'}</span>
-                          {s.nota && <span className="nt">Falta: {s.nota}</span>}
-                          <span className="ppl">{here.map((a) => <span key={a.id} className={`who ${a.confirmat ? 'ok' : ''}`}>{short(a.treballador)}</span>)}</span>
-                        </>
-                      ) : s.local_tancat ? (
+                    <button key={d} className={`slot ${s.local_tancat ? 'shut' : s.obert ? 'open' : groups.length ? 'closed has' : 'closed'} ${localCls(l)}`} onClick={() => setSel(s)} aria-label={`${l}, ${TORN[t]}, ${fmtLong(d)}${s.obert ? ', obert' : ''}`}>
+                      {s.local_tancat ? (
                         <span className="cnt">Local tancat</span>
                       ) : (
-                        <span className="plus">+ Obrir</span>
+                        <>
+                          {s.obert && <span className="cnt">{here.length ? `Extres: ${here.filter((a) => a.confirmat).length} confirmats, ${here.filter((a) => !a.confirmat).length} pendents` : 'Obert per a extres'}</span>}
+                          {s.obert && s.nota && <span className="nt">Falta: {s.nota}</span>}
+                          <People groups={groups} label={short} />
+                          {!s.obert && <span className="plus">+ Obrir per a extres</span>}
+                        </>
                       )}
                     </button>
                   );
@@ -201,8 +267,10 @@ export default function AdminServeis({ workers, config, today }) {
         </div>
       )}
       <div className="legend">
-        <span><span className="who ok">Nom</span> confirmat</span>
-        <span><span className="who">Nom</span> apuntat, pendent</span>
+        <span><span className="pfix">Nom</span> fix, pel seu horari</span>
+        <span><span className="pfix rot">Nom</span> nit rotativa (un fa festa)</span>
+        <span><span className="who ok">Nom</span> extra confirmat</span>
+        <span><span className="who">Nom</span> extra apuntat, pendent</span>
         <span><span className="who" style={{ background: 'repeating-linear-gradient(135deg,#e2e4de 0 4px,#f1f2ee 4px 8px)' }}>Local tancat</span> festiu o tancat</span>
         <span>Per defecte s'obren divendres i dissabte (a Tacollona només vespres). Ho pots canviar a Configuració.</span>
       </div>

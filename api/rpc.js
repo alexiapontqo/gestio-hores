@@ -12,7 +12,7 @@ const TORNS = ['m', 'v'];
 const veuServeis = (w) => !!w.fa_restaurant;
 const veuCaterings = (w) => !!w.fa_catering || (w.tipus && w.tipus !== 'fix');
 const pubWorker = (w) => ({
-  id: w.id, nom: fullName(w), tipus: w.tipus || '', arees: w.arees || [], locals: w.locals || [], horari: w.horari || {},
+  id: w.id, nom: fullName(w), tipus: w.tipus || '', arees: w.arees || [], locals: w.locals || [], horari: w.horari || {}, baixa: !!w.baixa,
   fa_restaurant: veuServeis(w), fa_catering: veuCaterings(w),
 });
 const pubConfig = (c) => ({ restaurants: c.restaurants, feines: c.feines, tancades: c.tancades });
@@ -257,7 +257,7 @@ const W = {
       const c = await get(d.catering);
       if (c && c._col === 'caterings') cats.push(strip(c));
     }
-    return { horari: s.worker.horari || {}, serveis: apunts.filter((a) => a.confirmat).map(strip), caterings: cats, tancats };
+    return { horari: s.worker.baixa ? {} : s.worker.horari || {}, baixa: !!s.worker.baixa, serveis: apunts.filter((a) => a.confirmat).map(strip), caterings: cats, tancats };
   },
 };
 
@@ -286,6 +286,8 @@ function cleanFitxa(p) {
     horari: cleanHorari(p.horari),
     sou_net: txt(p.sou_net, 60),
     inici_contracte: inici,
+    sobrenom: txt(p.sobrenom, 30),
+    baixa: !!p.baixa,
   };
 }
 
@@ -512,6 +514,8 @@ const A = {
         if (!cur) continue;
         const patch = { tipus: f.tipus || cur.tipus || '', arees: f.arees.length ? f.arees : cur.arees || [], locals: f.locals.length ? f.locals : cur.locals || [], ...extra };
         if (Object.keys(f.horari).length) patch.horari = f.horari;
+        if (f.sobrenom) patch.sobrenom = f.sobrenom;
+        if (typeof it.baixa === 'boolean') patch.baixa = it.baixa;
         if (extra.nota && cur.nota && !cur.nota.includes(extra.nota)) patch.nota = `${cur.nota} | ${extra.nota}`.slice(0, 1000);
         await update(cur.id, patch);
         out.actualitzats++;

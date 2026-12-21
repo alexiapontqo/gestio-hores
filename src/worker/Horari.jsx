@@ -12,7 +12,7 @@ export default function Horari({ worker, today, onGo, canServeis, canCat }) {
   const [week, setWeek] = useState(cur);
   const end = addDays(week, 6);
   const { data, loading, error, reload } = useLoad(() => call('w_horari', { from: week, to: end }), [week]);
-  const fix = worker.tipus === 'fix' || Object.keys(worker.horari || {}).length > 0;
+  const fix = !worker.baixa && (worker.tipus === 'fix' || Object.keys(worker.horari || {}).length > 0);
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
 
   const itemsOf = (d) => {
@@ -53,6 +53,7 @@ export default function Horari({ worker, today, onGo, canServeis, canCat }) {
         prevOff={week <= addDays(cur, -7)}
         nextOff={week >= addDays(cur, 7 * 5)}
       />
+      {data?.baixa && <p className="info">Ara mateix consta que estàs de baixa. Quan tornis, aquí hi tornaràs a veure el teu horari.</p>}
       {loading && <Spinner />}
       {error && <ErrorBox msg={error} onRetry={reload} />}
       {data && (

@@ -138,12 +138,12 @@ export function Field({ label, children, hint }) {
   );
 }
 
-export function Brand({ sub = 'Quinze Ous, Quina Barra, Tacollona i càtering' }) {
+export const APP_TITLE = 'HORARIS GRUP QUINZE OUS';
+export function Brand({ sub }) {
   return (
     <div className="brand">
-      <span className="yolk" aria-hidden="true" />
-      <span className="bn">Gestió de personal<small>{sub}</small></span>
+      <img className="logo" src="/logo-o.svg" alt="" />
+      <span className="bn">{APP_TITLE}{sub && <small>{sub}</small>}</span>
     </div>
   );
 }
-

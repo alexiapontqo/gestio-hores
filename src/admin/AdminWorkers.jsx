@@ -61,6 +61,7 @@ function WorkerForm({ initial, workers, config, onSave, onDelete, onCancel }) {
     actiu: initial ? initial.actiu !== false : true,
     tipus: initial?.tipus || '', arees: initial?.arees || [], locals: initial?.locals || [], horari: initial?.horari || {},
     sou_net: initial?.sou_net || '', inici_contracte: initial?.inici_contracte || '',
+    sobrenom: initial?.sobrenom || '', baixa: !!initial?.baixa,
   });
   const [userTouched, setUserTouched] = useState(!!initial);
   const [showH, setShowH] = useState(initial?.tipus === 'fix' || Object.keys(initial?.horari || {}).length > 0);
@@ -105,6 +106,10 @@ function WorkerForm({ initial, workers, config, onSave, onDelete, onCancel }) {
         <Field label="Nom"><input type="text" value={f.nom} onChange={set('nom')} autoFocus={!initial} /></Field>
         <Field label="Primer cognom"><input type="text" value={f.cognom1} onChange={set('cognom1')} /></Field>
         <Field label="Segon cognom"><input type="text" value={f.cognom2} onChange={set('cognom2')} /></Field>
+      </div>
+      <div className="grid2">
+        <Field label="Com li dieu (opcional)" hint="Surt a la graella de serveis. Ex.: Chus, Tina, Goyo."><input type="text" value={f.sobrenom} onChange={set('sobrenom')} maxLength={30} /></Field>
+        <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={f.baixa} onChange={set('baixa')} />De baixa: no surt als horaris</label>
       </div>
 
       <div className="sect">
@@ -196,7 +201,7 @@ export default function AdminWorkers({ workers, setWorkers, config, reloadAll })
   const nq = q.trim().toLowerCase();
   const list = sortWorkers(workers).filter((w) =>
     (view === 'inactius' ? w.actiu === false : w.actiu !== false && (view === 'tots' || (view === 'cap' ? !w.tipus : w.tipus === view))) &&
-    (!nq || `${fullName(w)} ${w.usuari} ${(w.locals || []).join(' ')} ${(w.arees || []).join(' ')}`.toLowerCase().includes(nq)));
+    (!nq || `${fullName(w)} ${w.sobrenom || ''} ${w.usuari} ${(w.locals || []).join(' ')} ${(w.arees || []).join(' ')}`.toLowerCase().includes(nq)));
   const count = (t) => workers.filter((w) => w.actiu !== false && w.tipus === t).length;
   const noTipus = workers.filter((w) => w.actiu !== false && !w.tipus).length;
 
@@ -244,7 +249,7 @@ export default function AdminWorkers({ workers, setWorkers, config, reloadAll })
               <tbody>
                 {list.map((w) => (
                   <tr key={w.id} className={`click ${w.actiu === false ? 'off' : ''}`} onClick={() => setModal({ initial: w })}>
-                    <td><span className="wname">{fullName(w)}<small>{w.tipus ? tipusLabel(w.tipus) : 'Sense tipus'}{dup[fullName(w).toLowerCase()] > 1 ? ', nom repetit' : ''}{w.actiu === false ? ', inactiu' : ''}</small></span></td>
+                    <td><span className="wname">{fullName(w)}{w.sobrenom ? ` (${w.sobrenom})` : ''}<small>{w.tipus ? tipusLabel(w.tipus) : 'Sense tipus'}{w.baixa ? ', de baixa' : ''}{dup[fullName(w).toLowerCase()] > 1 ? ', nom repetit' : ''}{w.actiu === false ? ', inactiu' : ''}</small></span></td>
                     <td>{(w.arees || []).join(', ')}</td>
                     <td><span className="names">{(w.locals || []).map((l) => <span key={l} className={`loc ${localCls(l)}`}>{localCode(l)}</span>)}</span></td>
                     <td><MiniHorari h={w.horari} /></td>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { call, session } from '../api.js';
-import { ErrorBox, Spinner, useLoad } from '../ui.jsx';
+import { APP_TITLE, ErrorBox, Spinner, useLoad } from '../ui.jsx';
 import { ICalendar, IClock, IDish, ITicket } from '../icons.jsx';
 import DispCat from './DispCat.jsx';
 import Horari from './Horari.jsx';
@@ -32,7 +32,7 @@ export default function WorkerApp({ onLogout }) {
     <>
       <header className="hdr">
         <div className="in">
-          <div className="hwho"><span className="yolk" aria-hidden="true" /><strong>{worker.nom}</strong></div>
+          <div className="hwho"><img className="logo" src="/logo-o.svg" alt="" /><span className="tx"><small>{APP_TITLE}</small><strong>{worker.nom}</strong></span></div>
           <button className="out" onClick={out}>Sortir</button>
         </div>
       </header>

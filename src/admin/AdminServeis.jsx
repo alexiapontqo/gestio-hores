@@ -73,10 +73,25 @@ function People({ list, label }) {
   );
 }
 
-// Nom a la graella: nom i primer cognom
+// Nom a la llista: només el nom. Si dos es diuen igual, s'hi afegeix l'inicial del cognom (o les lletres que calguin)
+const nrm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 function shortLabels(workers) {
   const m = new Map();
-  workers.forEach((w) => m.set(w.id, [w.nom, w.cognom1].filter(Boolean).join(' ') || '?'));
+  const byNom = new Map();
+  for (const w of workers) byNom.set(nrm(w.nom), [...(byNom.get(nrm(w.nom)) || []), w]);
+  for (const ws of byNom.values()) {
+    if (ws.length === 1) { m.set(ws[0].id, ws[0].nom || '?'); continue; }
+    for (const w of ws) {
+      const cg = String(w.cognom1 || w.cognom2 || '');
+      let label = w.nom;
+      if (cg) {
+        let n = 1;
+        while (n < cg.length && ws.some((o) => o !== w && nrm(o.cognom1 || o.cognom2).startsWith(nrm(cg.slice(0, n))))) n++;
+        label = `${w.nom} ${cg.slice(0, n)}.`;
+      }
+      m.set(w.id, label);
+    }
+  }
   return m;
 }
 

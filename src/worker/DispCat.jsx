@@ -24,7 +24,7 @@ export default function DispCat() {
   return (
     <>
       <div className="page-title"><h2>Càterings</h2></div>
-      <p className="lead">Digues si pots anar als càterings que hi ha publicats. Quan et confirmin, et sortirà al teu horari.</p>
+      <p className="lead">Digues a cada càtering si estàs disponible o no. Quan et confirmin, et sortirà al teu horari.</p>
       {loading && <Spinner />}
       {error && <ErrorBox msg={error} onRetry={reload} />}
       {data && !data.caterings.length && <Empty>Ara mateix no hi ha cap càtering publicat.</Empty>}
@@ -45,11 +45,24 @@ export default function DispCat() {
                   <span className="stamp"><ICheck />Confirmat<small>Hi has d'anar</small></span>
                 ) : (
                   <>
-                    {m.estat === 'si' && <span className="stamp">Apuntat<small>Pendent de confirmar</small></span>}
-                    {m.estat !== 'si' && <button className="btn main sm" onClick={() => answer(c, 'si')}>Hi puc anar</button>}
-                    {m.estat === 'si' && <button className="link xs" onClick={() => answer(c, 'si')}>Treure'm</button>}
-                    {!m.estat && <button className="link xs" onClick={() => answer(c, 'no')}>No puc</button>}
-                    {m.estat === 'no' && <><span className="muted xs">Has dit que no</span><button className="link xs" onClick={() => answer(c, 'no')}>Desfer</button></>}
+                    {!m.estat && (
+                      <>
+                        <button className="btn main sm" onClick={() => answer(c, 'si')}>Disponible</button>
+                        <button className="btn sm" onClick={() => answer(c, 'no')}>No disponible</button>
+                      </>
+                    )}
+                    {m.estat === 'si' && (
+                      <>
+                        <span className="stamp">Disponible<small>Pendent de confirmar</small></span>
+                        <button className="link xs" onClick={() => answer(c, 'no')}>Canviar a no disponible</button>
+                      </>
+                    )}
+                    {m.estat === 'no' && (
+                      <>
+                        <span className="stamp">No disponible</span>
+                        <button className="link xs" onClick={() => answer(c, 'si')}>Canviar a disponible</button>
+                      </>
+                    )}
                   </>
                 )}
               </div>

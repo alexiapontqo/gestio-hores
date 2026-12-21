@@ -205,7 +205,8 @@ textarea { min-height: 80px; resize: vertical; }
 .stamp { font-family: var(--display); font-weight: 700; font-size: 1.05rem; display: grid; justify-items: center; gap: 2px; text-align: center; line-height: 1.1; }
 .stamp svg { width: 26px; height: 26px; }
 .stamp small { font-family: var(--body); font-weight: 400; font-size: .75rem; opacity: .85; }
-.ticket.no { opacity: .65; }
+.ticket.no { opacity: .8; }
+.ticket.no .stub { background: #eceee9; border-radius: 0 11px 11px 0; color: #59625c; }
 @media (max-width: 380px) { .ticket .stub { width: 120px; } .ticket .stub .btn { font-size: .84rem; } }
 
 .filterbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

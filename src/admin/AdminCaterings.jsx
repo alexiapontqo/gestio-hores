@@ -68,6 +68,8 @@ export default function AdminCaterings({ workers, today }) {
       conf: d.filter((x) => x.confirmat).map((x) => x.treballador),
       si: d.filter((x) => x.estat === 'si' && !x.confirmat).map((x) => x.treballador),
       no: d.filter((x) => x.estat === 'no' && !x.confirmat).map((x) => x.treballador),
+      // extres que veuen els càterings i encara no han dit res
+      res: workers.filter((w) => w.actiu !== false && !w.baixa && (w.fa_catering || (w.tipus && w.tipus !== 'fix')) && !d.some((x) => x.treballador === w.id)).map((w) => w.id),
       perWorker,
       hores: sumHores(hs),
     };
@@ -113,7 +115,7 @@ export default function AdminCaterings({ workers, today }) {
         <h2>Càterings</h2>
         <button className="btn green sm" onClick={() => setModal({})}>+ Nou càtering</button>
       </div>
-      <p className="muted sm">Tots els extres veuen els càterings que publiques aquí i s'hi poden apuntar. Obre'n un per confirmar qui hi va.</p>
+      <p className="muted sm">Tots els extres veuen els càterings que publiques aquí i diuen si estan disponibles o no. Obre'n un per confirmar qui hi va.</p>
       <div className="toolbar">
         <Seg label="Veure" value={view} onChange={(v) => { setView(v); setOpen(null); setSort({ key: 'dia', dir: v === 'passats' ? -1 : 1 }); }} options={[['propers', 'Propers'], ['passats', 'Passats'], ['tots', 'Tots']]} />
         <input type="text" className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cercar per client o lloc" aria-label="Cercar" />
@@ -143,7 +145,7 @@ export default function AdminCaterings({ workers, today }) {
                       <td><strong>{c.client}</strong></td>
                       <td>{c.lloc}</td>
                       <td>{c.hora}</td>
-                      <td><span className="tag ok">{i.conf.length} confirmats</span> <span className="tag amber">{i.si.length} pendents</span> <span className="tag gray">{i.no.length} no</span></td>
+                      <td><span className="tag ok">{i.conf.length} {i.conf.length === 1 ? 'confirmat' : 'confirmats'}</span> <span className="tag amber">{i.si.length} {i.si.length === 1 ? 'disponible' : 'disponibles'}</span> <span className="tag gray">{i.no.length} no {i.no.length === 1 ? 'disponible' : 'disponibles'}</span> <span className="tag">{i.res.length} sense resposta</span></td>
                       <td className="r">{i.hores ? num(i.hores) : ''}</td>
                       <td style={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                         <button className="link" onClick={() => setModal({ initial: c })}>Editar</button>{' '}
@@ -156,8 +158,9 @@ export default function AdminCaterings({ workers, today }) {
                           {c.nota && <p className="muted sm" style={{ marginBottom: 10 }}>Nota: {c.nota}</p>}
                           <div className="cols">
                             <div><h4>Confirmats ({i.conf.length})</h4>{i.conf.length ? <div style={{ display: 'grid', gap: 6 }}>{i.conf.map((id) => <div key={id} className="ch"><span className="tag ok">{nm(id)}</span><button className="btn xs ghost" disabled={busy} onClick={() => setEstat(c, id, 'pendent', 'Confirmació treta')}>Treure</button></div>)}</div> : <span className="muted sm">Ningú encara</span>}</div>
-                            <div><h4>S'hi han apuntat ({i.si.length})</h4>{i.si.length ? <div style={{ display: 'grid', gap: 6 }}>{i.si.map((id) => <div key={id} className="ch"><span className="tag amber">{nm(id)}</span><button className="btn xs main" disabled={busy} onClick={() => setEstat(c, id, 'confirmat', 'Confirmat')}>Confirmar</button></div>)}</div> : <span className="muted sm">Ningú pendent</span>}</div>
-                            <div><h4>No poden ({i.no.length})</h4>{i.no.length ? <div className="names">{i.no.map((id) => <span key={id} className="tag gray">{nm(id)}</span>)}</div> : <span className="muted sm">Ningú</span>}
+                            <div><h4>Disponibles ({i.si.length})</h4>{i.si.length ? <div style={{ display: 'grid', gap: 6 }}>{i.si.map((id) => <div key={id} className="ch"><span className="tag amber">{nm(id)}</span><button className="btn xs main" disabled={busy} onClick={() => setEstat(c, id, 'confirmat', 'Confirmat')}>Confirmar</button></div>)}</div> : <span className="muted sm">Ningú pendent</span>}</div>
+                            <div><h4>No disponibles ({i.no.length})</h4>{i.no.length ? <div className="names">{i.no.map((id) => <span key={id} className="tag gray">{nm(id)}</span>)}</div> : <span className="muted sm">Ningú</span>}
+                              <h4 style={{ marginTop: 14 }}>Encara no han dit res ({i.res.length})</h4>{i.res.length ? <div className="names">{[...i.res].sort((a, b) => cmp(nm(a), nm(b))).map((id) => <span key={id} className="tag">{nm(id)}</span>)}</div> : <span className="muted sm">Tothom ha respost</span>}
                               <h4 style={{ marginTop: 14 }}>Afegir algú directament</h4>
                               <div style={{ display: 'flex', gap: 6 }}>
                                 <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Treballador">

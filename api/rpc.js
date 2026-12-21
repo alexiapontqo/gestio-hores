@@ -286,7 +286,7 @@ function cleanFitxa(p) {
     horari: cleanHorari(p.horari),
     sou_net: txt(p.sou_net, 60),
     inici_contracte: inici,
-    sobrenom: txt(p.sobrenom, 30),
+    sobrenom: '',
     baixa: !!p.baixa,
   };
 }
@@ -514,7 +514,10 @@ const A = {
         if (!cur) continue;
         const patch = { tipus: f.tipus || cur.tipus || '', arees: f.arees.length ? f.arees : cur.arees || [], locals: f.locals.length ? f.locals : cur.locals || [], ...extra };
         if (Object.keys(f.horari).length) patch.horari = f.horari;
-        if (f.sobrenom) patch.sobrenom = f.sobrenom;
+        // El nom del fitxer és el bo: nom i cognoms complets, sense sobrenoms. L'usuari no es toca.
+        const nouNom = txt(it.nom, 40);
+        if (nouNom) Object.assign(patch, { nom: nouNom, cognom1: txt(it.cognom1, 40), cognom2: txt(it.cognom2, 40) });
+        patch.sobrenom = '';
         if (typeof it.baixa === 'boolean') patch.baixa = it.baixa;
         if (extra.nota && cur.nota && !cur.nota.includes(extra.nota)) patch.nota = `${cur.nota} | ${extra.nota}`.slice(0, 1000);
         await update(cur.id, patch);

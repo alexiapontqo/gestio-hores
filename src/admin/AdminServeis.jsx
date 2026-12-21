@@ -46,17 +46,10 @@ function People({ groups, label }) {
   );
 }
 
-// Nom curt: el nom, i la inicial del cognom si n'hi ha més d'un d'igual
+// Nom a la graella: nom i primer cognom
 function shortLabels(workers) {
-  const act = workers.filter((w) => w.actiu !== false);
-  const cnt = {};
-  const base = (w) => (w.sobrenom || w.nom || '?').trim();
-  act.forEach((w) => { const n = base(w).toLowerCase(); cnt[n] = (cnt[n] || 0) + 1; });
   const m = new Map();
-  workers.forEach((w) => {
-    const n = base(w);
-    m.set(w.id, cnt[n.toLowerCase()] > 1 && w.cognom1 ? `${n} ${w.cognom1[0]}.` : n);
-  });
+  workers.forEach((w) => m.set(w.id, [w.nom, w.cognom1].filter(Boolean).join(' ') || '?'));
   return m;
 }
 

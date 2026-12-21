@@ -4,12 +4,12 @@ import { Brand, ToastProvider } from './ui.jsx';
 import AdminApp from './admin/AdminApp.jsx';
 import WorkerApp from './worker/WorkerApp.jsx';
 
-function Shell({ title, lead, children }) {
+function Shell({ title, lead, children, big }) {
   return (
     <div className="entry-page">
       <div className="entry-top">
-        <Brand />
-        <h1>{title}</h1>
+        {big ? <img className="logo" src="/logo-o.svg" alt="" /> : <Brand />}
+        <h1 className={big ? 'big' : ''}>{title}</h1>
         {lead && <p>{lead}</p>}
       </div>
       <div className="entry-body"><div>{children}</div></div>
@@ -19,15 +19,15 @@ function Shell({ title, lead, children }) {
 
 function Landing({ onPick }) {
   return (
-    <Shell title="Hola!" lead="Aquí veus el teu horari, t'apuntes als serveis i càterings i registres les hores.">
+    <Shell big title="HORARIS GRUP QUINZE OUS" lead="Disponibilitat i registre d'hores">
       <button className="pick main" onClick={() => onPick('w')}>
-        <b>Entrar com a treballador</b>
-        <span>Amb el teu usuari i contrasenya</span>
+        <b>Treballadors</b>
+        <span>Entra amb el teu usuari i contrasenya</span>
         <i aria-hidden="true">&rarr;</i>
       </button>
       <button className="pick" onClick={() => onPick('a')}>
         <b>Administració</b>
-        <span>Per confirmar gent, càterings i fitxes</span>
+        <span>Accés restringit</span>
         <i aria-hidden="true">&rarr;</i>
       </button>
     </Shell>

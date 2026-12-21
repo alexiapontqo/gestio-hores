@@ -1,19 +1,36 @@
 import { useEffect, useState } from 'react';
 import { call, session } from './api.js';
-import { ToastProvider } from './ui.jsx';
+import { Brand, ToastProvider } from './ui.jsx';
 import AdminApp from './admin/AdminApp.jsx';
 import WorkerApp from './worker/WorkerApp.jsx';
 
+function Shell({ title, lead, children }) {
+  return (
+    <div className="entry-page">
+      <div className="entry-top">
+        <Brand />
+        <h1>{title}</h1>
+        {lead && <p>{lead}</p>}
+      </div>
+      <div className="entry-body"><div>{children}</div></div>
+    </div>
+  );
+}
+
 function Landing({ onPick }) {
   return (
-    <div className="center">
-      <div className="box">
-        <h1>Gestió d'Hores</h1>
-        <p className="sub">Quinze Ous</p>
-        <button className="btn green big" onClick={() => onPick('w')}>Treballador</button>
-        <button className="btn slate big" onClick={() => onPick('a')}>Administrador</button>
-      </div>
-    </div>
+    <Shell title="Hola!" lead="Aquí veus el teu horari, t'apuntes als serveis i càterings i registres les hores.">
+      <button className="pick main" onClick={() => onPick('w')}>
+        <b>Entrar com a treballador</b>
+        <span>Amb el teu usuari i contrasenya</span>
+        <i aria-hidden="true">&rarr;</i>
+      </button>
+      <button className="pick" onClick={() => onPick('a')}>
+        <b>Administració</b>
+        <span>Per confirmar gent, càterings i fitxes</span>
+        <i aria-hidden="true">&rarr;</i>
+      </button>
+    </Shell>
   );
 }
 
@@ -40,16 +57,15 @@ function Login({ role, onBack, onDone }) {
   }
 
   return (
-    <div className="center">
+    <Shell title={admin ? 'Administració' : 'Entrar'}>
       <form className="box" onSubmit={submit} noValidate>
         <button type="button" className="back" onClick={onBack}>&larr; Tornar</button>
-        <h1>{admin ? 'Administrador' : 'Entrar'}</h1>
-        {!admin && <input type="text" placeholder="Usuari (nom i cognom)" aria-label="Usuari" autoComplete="username" autoCapitalize="none" autoCorrect="off" value={usuari} onChange={(e) => setUsuari(e.target.value)} autoFocus />}
-        <input type="password" placeholder="Contrasenya" aria-label="Contrasenya" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} autoFocus={admin} />
+        {!admin && <label className="field"><span>Usuari</span><input type="text" placeholder="El teu nom i cognom" autoComplete="username" autoCapitalize="none" autoCorrect="off" value={usuari} onChange={(e) => setUsuari(e.target.value)} autoFocus /></label>}
+        <label className="field"><span>Contrasenya</span><input type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} autoFocus={admin} /></label>
         {err && <p className="err" role="alert">{err}</p>}
-        <button className={`btn ${admin ? 'slate' : 'green'}`} disabled={busy}>{busy ? 'Entrant...' : 'Entrar'}</button>
+        <button className="btn main big" disabled={busy}>{busy ? 'Entrant...' : 'Entrar'}</button>
       </form>
-    </div>
+    </Shell>
   );
 }
 

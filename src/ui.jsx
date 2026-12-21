@@ -137,3 +137,13 @@ export function Field({ label, children, hint }) {
     </label>
   );
 }
+
+export function Brand({ sub = 'Quinze Ous, Quina Barra, Tacollona i càtering' }) {
+  return (
+    <div className="brand">
+      <span className="yolk" aria-hidden="true" />
+      <span className="bn">Gestió de personal<small>{sub}</small></span>
+    </div>
+  );
+}
+

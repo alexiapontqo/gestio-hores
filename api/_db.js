@@ -15,11 +15,21 @@ export class ConfigError extends Error {
   }
 }
 
+// Serveis oberts per defecte cada setmana (dow: 0 = dilluns ... 4 = divendres, 5 = dissabte)
+const SERVEIS_DEFECTE = [
+  { lloc: 'Quinze Ous', dow: 4, torn: 'm' }, { lloc: 'Quinze Ous', dow: 4, torn: 'v' },
+  { lloc: 'Quinze Ous', dow: 5, torn: 'm' }, { lloc: 'Quinze Ous', dow: 5, torn: 'v' },
+  { lloc: 'Quina Barra', dow: 4, torn: 'm' }, { lloc: 'Quina Barra', dow: 4, torn: 'v' },
+  { lloc: 'Quina Barra', dow: 5, torn: 'm' }, { lloc: 'Quina Barra', dow: 5, torn: 'v' },
+  { lloc: 'Tacollona', dow: 4, torn: 'v' }, { lloc: 'Tacollona', dow: 5, torn: 'v' },
+];
+
 const DEFAULT_CONFIG = {
   restaurants: ['Quinze Ous', 'Quina Barra', 'Tacollona'],
   feines: ['Sala', 'Cuina', 'Barra', 'Runner', 'Rentaplats', 'Altres'],
   preu_km: 0.26,
   tancades: [],
+  serveis_defecte: SERVEIS_DEFECTE,
 };
 
 /* ---------- memòria (només local) ---------- */

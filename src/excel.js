@@ -7,9 +7,9 @@ const r1 = (n) => Math.round((n || 0) * 10) / 10;
 
 const line = { style: 'thin', color: { rgb: 'D0D7D2' } };
 const border = { top: line, bottom: line, left: line, right: line };
-const HEAD = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '15803D' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border };
+const HEAD = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '24452F' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border };
 const BODY = { border };
-const TOT = { font: { bold: true }, fill: { fgColor: { rgb: 'E5F3E9' } }, border };
+const TOT = { font: { bold: true }, fill: { fgColor: { rgb: 'FFF1C2' } }, border };
 const MONEY = '#,##0.00 "€"';
 const HRS = '0.00';
 
@@ -133,4 +133,48 @@ export function downloadExcel(args) {
   const { wb, filename } = buildWorkbook(args);
   XLSX.writeFile(wb, filename);
   return filename;
+}
+
+/* ---------- FITXES DELS TREBALLADORS ---------- */
+const TIPUS_NOM = { fix: 'Fix', extra_fix: 'Extra fix', extra: 'Extra' };
+const DIES_F = [['dt', 'Dimarts'], ['dc', 'Dimecres'], ['dj', 'Dijous'], ['dv', 'Divendres'], ['ds', 'Dissabte']];
+const shiftTxt = (x) => {
+  if (!x) return '';
+  const p = [];
+  if (x.m) p.push(`Migdia: ${x.m}${x.mh ? ` ${x.mh}` : ''}`);
+  if (x.v) p.push(`Vespre: ${x.v}${x.vh ? ` ${x.vh}` : ''}${x.vr ? ' (rotatiu)' : ''}`);
+  return p.join('\n');
+};
+
+export function downloadFitxes(workers) {
+  const WRAP = { border, alignment: { vertical: 'top', wrapText: true } };
+  const head = ['Codi', 'Nom', 'Cognoms', 'Tipus', 'Àrees', 'Locals', ...DIES_F.map((d) => d[1]), 'Inici contracte', 'Sou net', 'Preu/hora', 'Usuari', 'Contrasenya', 'Serveis restaurant', 'Càterings', 'Actiu', 'Observacions'];
+  const rows = [...workers].sort((a, b) => cmp(a.nom, b.nom) || cmp(a.cognom1, b.cognom1));
+  const aoa = [[{ v: 'Fitxes del personal', t: 's', s: { font: { bold: true, sz: 14 } } }], [{ v: `Descarregat el ${fmtFull(new Date().toISOString().slice(0, 10))}`, t: 's' }], [], head.map((h) => s(h, HEAD))];
+  for (const w of rows) {
+    aoa.push([
+      w.codi ? n(w.codi, '0') : s(''),
+      s(w.nom, WRAP), s([w.cognom1, w.cognom2].filter(Boolean).join(' '), WRAP),
+      s(TIPUS_NOM[w.tipus] || '', WRAP), s((w.arees || []).join(', '), WRAP), s((w.locals || []).join(', '), WRAP),
+      ...DIES_F.map(([k]) => s(shiftTxt((w.horari || {})[k]), WRAP)),
+      w.inici_contracte ? n(serial(w.inici_contracte), 'dd/mm/yyyy', WRAP) : s(''),
+      s(w.sou_net || '', WRAP),
+      n(Number(w.preu_hora) || 0, MONEY),
+      s(w.usuari, WRAP), s(w.contrasenya, WRAP),
+      s(w.fa_restaurant ? 'Sí' : ''), s(w.fa_catering || (w.tipus && w.tipus !== 'fix') ? 'Sí' : ''),
+      s(w.actiu === false ? 'No' : 'Sí'),
+      s(w.nota || '', WRAP),
+    ]);
+  }
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 20 }, { wch: 10 }, { wch: 16 }, { wch: 24 }, ...DIES_F.map(() => ({ wch: 24 })), { wch: 12 }, { wch: 14 }, { wch: 10 }, { wch: 18 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 7 }, { wch: 40 }];
+  ws['!rows'] = [{ hpt: 22 }, {}, {}, { hpt: 30 }];
+  ws['!freeze'] = { xSplit: 3, ySplit: 4 };
+  if (rows.length) ws['!autofilter'] = { ref: `A4:U${rows.length + 4}` };
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Fitxes');
+  const d = new Date().toISOString().slice(0, 10);
+  const fname = `Fitxes_personal_${d.slice(8, 10)}-${d.slice(5, 7)}-${d.slice(0, 4)}.xlsx`;
+  XLSX.writeFile(wb, fname);
+  return fname;
 }

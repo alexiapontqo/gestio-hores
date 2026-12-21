@@ -40,7 +40,10 @@ export const fmtDM = (s) => {
 export const fmtLong = (s) => `${dayName(s)} ${fmtDM(s)}`;
 export const fmtShort = (s) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
 export const fmtFull = (s) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
-export const weekLabel = (mon) => `${fmtDM(mon)} - ${fmtDM(addDays(mon, 6))}`;
+export const weekLabel = (mon) => {
+  const end = addDays(mon, 6);
+  return parse(mon).getMonth() === parse(end).getMonth() ? `${parse(mon).getDate()} - ${fmtDM(end)}` : `${fmtDM(mon)} - ${fmtDM(end)}`;
+};
 export const monthLabel = (s) => `${MESOS_NOM[parse(s).getMonth()]} ${parse(s).getFullYear()}`;
 
 export function calcHores(a, b) {
@@ -109,3 +112,44 @@ export const lastUsed = () => {
 export const rememberUsed = (o) => {
   try { localStorage.setItem(LAST, JSON.stringify({ ...lastUsed(), ...o })); } catch { /* res */ }
 };
+
+/* ---------- locals, torns i fitxa ---------- */
+const LOCAL_META = {
+  'quinze ous': ['QO', 'qo'],
+  'quina barra': ['QB', 'qb'],
+  tacollona: ['TAC', 'tac'],
+  'càtering': ['CÀT', 'cat'],
+  catering: ['CÀT', 'cat'],
+};
+export const localCode = (l) => (LOCAL_META[String(l || '').toLowerCase()] || [String(l || '').split(/\s+/).map((x) => x[0]).join('').toUpperCase()])[0];
+export const localCls = (l) => `l-${(LOCAL_META[String(l || '').toLowerCase()] || [0, 'x'])[1]}`;
+export const LOCALS_EXTRA = ['Càtering'];
+export const AREES = ['Cuina', 'Sala', 'Neteja'];
+export const TIPUS = [['fix', 'Fix'], ['extra_fix', 'Extra fix'], ['extra', 'Extra']];
+export const tipusLabel = (t) => (TIPUS.find((x) => x[0] === t) || [0, 'Sense tipus'])[1];
+export const TORN = { m: 'Migdia', v: 'Vespre' };
+// dia de la fitxa (dt..ds) a partir d'una data
+export const DIES_FITXA = [['dt', 'Dimarts'], ['dc', 'Dimecres'], ['dj', 'Dijous'], ['dv', 'Divendres'], ['ds', 'Dissabte']];
+export const fitxaKey = (s) => ({ 2: 'dt', 3: 'dc', 4: 'dj', 5: 'dv', 6: 'ds' })[parse(s).getDay()] || null;
+export const dowIdx = (s) => (parse(s).getDay() + 6) % 7; // 0 = dilluns
+export const DOW_NOM = ['Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres', 'Dissabte', 'Diumenge'];
+export const dayNum = (s) => parse(s).getDate();
+export const monthShort = (s) => ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.'][parse(s).getMonth()];
+export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+export function horariResum(h) {
+  if (!h) return '';
+  return DIES_FITXA.filter(([k]) => h[k]).map(([k, n]) => {
+    const x = h[k];
+    const t = [x.m && `migdia ${localCode(x.m)}${x.mh ? ` ${x.mh}` : ''}`, x.v && `vespre ${localCode(x.v)}${x.vh ? ` ${x.vh}` : ''}${x.vr ? ' (rotatiu)' : ''}`].filter(Boolean).join(', ');
+    return `${n}: ${t}`;
+  }).join('\n');
+}
+export function downloadJSON(obj, name) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}

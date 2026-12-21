@@ -63,6 +63,7 @@ export default function HoursTab({ config, today }) {
 
   return (
     <>
+      <div className="page-title"><h2>Les meves hores</h2></div>
       <div className="card">
         <WeekNav
           label={weekLabel(week)}

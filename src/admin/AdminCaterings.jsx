@@ -65,8 +65,9 @@ export default function AdminCaterings({ workers, today }) {
     const perWorker = new Map();
     hs.forEach((h) => perWorker.set(h.treballador, (perWorker.get(h.treballador) || 0) + h.hores));
     return {
-      si: d.filter((x) => x.estat === 'si').map((x) => x.treballador),
-      no: d.filter((x) => x.estat === 'no').map((x) => x.treballador),
+      conf: d.filter((x) => x.confirmat).map((x) => x.treballador),
+      si: d.filter((x) => x.estat === 'si' && !x.confirmat).map((x) => x.treballador),
+      no: d.filter((x) => x.estat === 'no' && !x.confirmat).map((x) => x.treballador),
       perWorker,
       hores: sumHores(hs),
     };
@@ -74,6 +75,20 @@ export default function AdminCaterings({ workers, today }) {
   const nm = (id) => names.get(id) || '(eliminat)';
   const sortBy = (key) => setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: 1 }));
   const arrow = (key) => (sort.key === key ? (sort.dir === 1 ? ' ▲' : ' ▼') : '');
+
+  const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState('');
+  async function setEstat(c, treballador, estat, msg) {
+    setBusy(true);
+    try {
+      await call('a_cat_confirm', { catering: c.id, treballador, estat });
+      toast(msg);
+      await reload();
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+    setBusy(false);
+  }
 
   async function save(payload) {
     await call('a_catering_save', payload);
@@ -98,7 +113,7 @@ export default function AdminCaterings({ workers, today }) {
         <h2>Càterings</h2>
         <button className="btn green sm" onClick={() => setModal({})}>+ Nou càtering</button>
       </div>
-      <p className="muted sm">Els treballadors només poden marcar disponibilitat i registrar hores dels càterings que publiques aquí.</p>
+      <p className="muted sm">Tots els extres veuen els càterings que publiques aquí i s'hi poden apuntar. Obre'n un per confirmar qui hi va.</p>
       <div className="toolbar">
         <Seg label="Veure" value={view} onChange={(v) => { setView(v); setOpen(null); setSort({ key: 'dia', dir: v === 'passats' ? -1 : 1 }); }} options={[['propers', 'Propers'], ['passats', 'Passats'], ['tots', 'Tots']]} />
         <input type="text" className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cercar per client o lloc" aria-label="Cercar" />
@@ -128,7 +143,7 @@ export default function AdminCaterings({ workers, today }) {
                       <td><strong>{c.client}</strong></td>
                       <td>{c.lloc}</td>
                       <td>{c.hora}</td>
-                      <td><span className="tag">{i.si.length} sí</span> <span className="tag gray">{i.no.length} no</span></td>
+                      <td><span className="tag ok">{i.conf.length} confirmats</span> <span className="tag amber">{i.si.length} pendents</span> <span className="tag gray">{i.no.length} no</span></td>
                       <td className="r">{i.hores ? num(i.hores) : ''}</td>
                       <td style={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                         <button className="link" onClick={() => setModal({ initial: c })}>Editar</button>{' '}
@@ -140,8 +155,18 @@ export default function AdminCaterings({ workers, today }) {
                         <td colSpan={7}>
                           {c.nota && <p className="muted sm" style={{ marginBottom: 10 }}>Nota: {c.nota}</p>}
                           <div className="cols">
-                            <div><h4>Poden anar ({i.si.length})</h4>{i.si.length ? <div className="names">{i.si.map((id) => <span key={id} className="tag">{nm(id)}</span>)}</div> : <span className="muted sm">Ningú encara</span>}</div>
-                            <div><h4>No poden ({i.no.length})</h4>{i.no.length ? <div className="names">{i.no.map((id) => <span key={id} className="tag gray">{nm(id)}</span>)}</div> : <span className="muted sm">Ningú</span>}</div>
+                            <div><h4>Confirmats ({i.conf.length})</h4>{i.conf.length ? <div style={{ display: 'grid', gap: 6 }}>{i.conf.map((id) => <div key={id} className="ch"><span className="tag ok">{nm(id)}</span><button className="btn xs ghost" disabled={busy} onClick={() => setEstat(c, id, 'pendent', 'Confirmació treta')}>Treure</button></div>)}</div> : <span className="muted sm">Ningú encara</span>}</div>
+                            <div><h4>S'hi han apuntat ({i.si.length})</h4>{i.si.length ? <div style={{ display: 'grid', gap: 6 }}>{i.si.map((id) => <div key={id} className="ch"><span className="tag amber">{nm(id)}</span><button className="btn xs main" disabled={busy} onClick={() => setEstat(c, id, 'confirmat', 'Confirmat')}>Confirmar</button></div>)}</div> : <span className="muted sm">Ningú pendent</span>}</div>
+                            <div><h4>No poden ({i.no.length})</h4>{i.no.length ? <div className="names">{i.no.map((id) => <span key={id} className="tag gray">{nm(id)}</span>)}</div> : <span className="muted sm">Ningú</span>}
+                              <h4 style={{ marginTop: 14 }}>Afegir algú directament</h4>
+                              <div style={{ display: 'flex', gap: 6 }}>
+                                <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Treballador">
+                                  <option value="">Tria un treballador</option>
+                                  {[...workers].filter((w) => w.actiu !== false && !i.conf.includes(w.id)).sort((a, b) => cmp(nm(a.id), nm(b.id))).map((w) => <option key={w.id} value={w.id}>{nm(w.id)}</option>)}
+                                </select>
+                                <button className="btn sm main" disabled={busy || !pick} onClick={() => { setEstat(c, pick, 'confirmat', 'Afegit i confirmat'); setPick(''); }}>Afegir</button>
+                              </div>
+                            </div>
                             <div><h4>Han registrat hores ({i.perWorker.size})</h4>{i.perWorker.size ? <div className="names">{[...i.perWorker].sort((a, b) => cmp(nm(a[0]), nm(b[0]))).map(([id, h]) => <span key={id} className="tag blue">{nm(id)}: {fmtH(h)}</span>)}</div> : <span className="muted sm">Cap</span>}</div>
                           </div>
                         </td>
@@ -154,7 +179,7 @@ export default function AdminCaterings({ workers, today }) {
           </table>
         </div>
       )}
-      <p className="muted sm">Toca una fila per veure qui pot anar-hi. Toca les capçaleres Data, Client o Lloc per ordenar.</p>
+      <p className="muted sm">Toca una fila per veure qui s'hi ha apuntat i confirmar-los. Toca les capçaleres Data, Client o Lloc per ordenar.</p>
       {modal && (
         <Modal title={modal.initial ? 'Editar càtering' : 'Nou càtering'} onClose={() => setModal(null)}>
           <CateringForm initial={modal.initial} today={today} onSave={save} onCancel={() => setModal(null)} />

@@ -1,6 +1,7 @@
 import { call } from '../api.js';
 import { Empty, ErrorBox, Spinner, useLoad, useToast } from '../ui.jsx';
-import { catSort, fmtLong } from '../util.js';
+import { ICheck } from '../icons.jsx';
+import { cap, catSort, fmtLong } from '../util.js';
 
 export default function DispCat() {
   const toast = useToast();
@@ -13,6 +14,7 @@ export default function DispCat() {
     setData((d) => ({ ...d, mine: [...d.mine.filter((m) => m.catering !== c.id), ...(next ? [{ catering: c.id, estat: next }] : [])] }));
     try {
       await call('w_disp_cat_set', { catering: c.id, estat: next });
+      if (next === 'si') toast('Apuntat. Et confirmaran si hi has d\'anar.');
     } catch (e) {
       setData(prev);
       toast(e.message, 'err');
@@ -20,29 +22,40 @@ export default function DispCat() {
   }
 
   return (
-    <div className="card">
-      <p className="muted sm">Aquí només apareixen els càterings que s'han publicat. Indica si hi pots anar.</p>
+    <>
+      <div className="page-title"><h2>Càterings</h2></div>
+      <p className="lead">Digues si pots anar als càterings que hi ha publicats. Quan et confirmin, et sortirà al teu horari.</p>
       {loading && <Spinner />}
       {error && <ErrorBox msg={error} onRetry={reload} />}
-      {data && !data.caterings.length && <Empty>Ara mateix no hi ha cap càtering obert.</Empty>}
+      {data && !data.caterings.length && <Empty>Ara mateix no hi ha cap càtering publicat.</Empty>}
       {data &&
         [...data.caterings].sort(catSort).map((c) => {
-          const est = (data.mine.find((m) => m.catering === c.id) || {}).estat;
+          const m = data.mine.find((x) => x.catering === c.id) || {};
+          const st = m.confirmat ? 'ok' : m.estat === 'si' ? 'mine' : m.estat === 'no' ? 'no' : '';
           return (
-            <div className="cat" key={c.id}>
-              <div>
-                <div className="t">{c.client}</div>
-                <div className="muted sm">{fmtLong(c.dia)}{c.hora ? `, a les ${c.hora}` : ''}</div>
-                <div className="muted sm">{c.lloc}</div>
-                {c.nota && <div className="muted sm">{c.nota}</div>}
+            <div className={`ticket l-cat ${st}`} key={c.id}>
+              <div className="tb">
+                <span className="tt">{c.client}</span>
+                <span className="ts">{cap(fmtLong(c.dia))}{c.hora ? `, a les ${c.hora}` : ''}</span>
+                <span className="ts">{c.lloc}</span>
+                {c.nota && <span className="tn">{c.nota}</span>}
               </div>
-              <div className="tg">
-                <button className={est === 'si' ? 'on' : ''} aria-pressed={est === 'si'} onClick={() => answer(c, 'si')}>Hi puc anar</button>
-                <button className={`no ${est === 'no' ? 'on' : ''}`} aria-pressed={est === 'no'} onClick={() => answer(c, 'no')}>No puc</button>
+              <div className="stub">
+                {m.confirmat ? (
+                  <span className="stamp"><ICheck />Confirmat<small>Hi has d'anar</small></span>
+                ) : (
+                  <>
+                    {m.estat === 'si' && <span className="stamp">Apuntat<small>Pendent de confirmar</small></span>}
+                    {m.estat !== 'si' && <button className="btn main sm" onClick={() => answer(c, 'si')}>Hi puc anar</button>}
+                    {m.estat === 'si' && <button className="link xs" onClick={() => answer(c, 'si')}>Treure'm</button>}
+                    {!m.estat && <button className="link xs" onClick={() => answer(c, 'no')}>No puc</button>}
+                    {m.estat === 'no' && <><span className="muted xs">Has dit que no</span><button className="link xs" onClick={() => answer(c, 'no')}>Desfer</button></>}
+                  </>
+                )}
               </div>
             </div>
           );
         })}
-    </div>
+    </>
   );
 }

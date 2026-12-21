@@ -245,10 +245,11 @@ const W = {
   // El meu horari: horari fix + serveis i càterings confirmats
   async w_horari(s, p) {
     const r = range(p, 62);
-    const [apunts, disp, serveis] = await Promise.all([
+    const [apunts, disp, serveis, abs] = await Promise.all([
       list('apunts', { treballador: s.worker.id, dia: r }),
       list('disp_cat', { treballador: s.worker.id, dia: r }),
       list('serveis', { dia: r }),
+      list('absencies', { treballador: s.worker.id, dia: r }),
     ]);
     const tancats = serveis.filter((x) => x.local_tancat).map((x) => ({ dia: x.dia, torn: x.torn, lloc: x.lloc }));
     const conf = disp.filter((d) => d.confirmat);
@@ -257,7 +258,7 @@ const W = {
       const c = await get(d.catering);
       if (c && c._col === 'caterings') cats.push(strip(c));
     }
-    return { horari: s.worker.baixa ? {} : s.worker.horari || {}, baixa: !!s.worker.baixa, serveis: apunts.filter((a) => a.confirmat).map(strip), caterings: cats, tancats };
+    return { horari: s.worker.baixa ? {} : s.worker.horari || {}, baixa: !!s.worker.baixa, serveis: apunts.filter((a) => a.confirmat).map(strip), caterings: cats, tancats, absencies: abs.map(strip) };
   },
 };
 
@@ -371,7 +372,7 @@ const A = {
     if (!w || w._col !== 'treballadors') throw bad('Treballador no trobat.');
     const has = await list('hores', { treballador: w.id }, { limit: 1 });
     if (has.length) throw bad('Aquest treballador té hores registrades. Desactiva\'l en comptes d\'eliminar-lo.');
-    for (const col of ['disp_rest', 'disp_cat', 'apunts']) {
+    for (const col of ['disp_rest', 'disp_cat', 'apunts', 'absencies']) {
       for (const r of await list(col, { treballador: w.id })) await remove(r.id);
     }
     await remove(w.id);
@@ -442,8 +443,10 @@ const A = {
   async a_serveis(s, p) {
     const r = range(p, 62);
     const cfg = await getConfig();
-    const [serveis, apunts] = await Promise.all([effectiveServices(cfg, r.gte, r.lte), list('apunts', { dia: r })]);
-    return { serveis, apunts: apunts.map(strip) };
+    const [serveis, apunts, absencies, caterings, disp] = await Promise.all([
+      effectiveServices(cfg, r.gte, r.lte), list('apunts', { dia: r }), list('absencies', { dia: r }), list('caterings', { dia: r }), list('disp_cat', { dia: r }),
+    ]);
+    return { serveis, apunts: apunts.map(strip), absencies: absencies.map(strip), caterings: caterings.map(strip), cat_confirmats: disp.filter((d) => d.confirmat).map(strip) };
   },
   async a_servei_set(s, p) {
     const cfg = await getConfig();
@@ -480,6 +483,21 @@ const A = {
     return strip(cur ? await update(cur.id, rec) : await insert('apunts', rec));
   },
 
+  // Un fix que no ve a un torn del seu horari (vacances, festa, permís...)
+  async a_absencia_set(s, p) {
+    const cfg = await getConfig();
+    checkSlot(p, cfg);
+    const w = await get(p.treballador);
+    if (!w || w._col !== 'treballadors') throw bad('Treballador no trobat.');
+    const cur = (await list('absencies', { treballador: w.id, dia: p.dia, torn: p.torn, lloc: p.lloc }))[0];
+    if (!p.on) {
+      if (cur) await remove(cur.id);
+      return { removed: true };
+    }
+    const rec = { treballador: w.id, dia: p.dia, torn: p.torn, lloc: p.lloc, motiu: txt(p.motiu, 40) || 'festa' };
+    return strip(cur ? await update(cur.id, rec) : await insert('absencies', rec));
+  },
+
   /* ---- càterings: confirmar gent ---- */
   async a_cat_confirm(s, p) {
     const cat = await get(p.catering);
@@ -501,7 +519,8 @@ const A = {
     if (!Array.isArray(p.items) || p.items.length > 300) throw bad('Fitxer no vàlid.');
     const all = await list('treballadors');
     const used = new Set(all.map((w) => String(w.contrasenya)));
-    const out = { actualitzats: 0, creats: [], serveis: 0 };
+    const out = { actualitzats: 0, creats: [], serveis: 0, canvis: 0, avisos: [] };
+    const pendents = []; // canvis per dia, s'apliquen quan ja hi ha tots els treballadors i serveis
     let codi = Math.max(0, ...all.map((w) => w.codi || 0));
     for (const it of p.items) {
       const f = cleanFitxa(it);
@@ -522,6 +541,7 @@ const A = {
         if (extra.nota && cur.nota && !cur.nota.includes(extra.nota)) patch.nota = `${cur.nota} | ${extra.nota}`.slice(0, 1000);
         await update(cur.id, patch);
         out.actualitzats++;
+        pendents.push({ wid: cur.id, it });
       } else if (it.crear) {
         const nom = txt(it.nom, 40);
         if (!nom) continue;
@@ -532,6 +552,7 @@ const A = {
         const rec = { nom, cognom1, cognom2: '', usuari: [nom, cognom1].filter(Boolean).join(' '), contrasenya: pass, preu_hora: 12, nota: '',
           fa_restaurant: false, fa_catering: false, actiu: true, ...f, sou_net: '', inici_contracte: '', ...extra, codi: ++codi };
         const w = await insert('treballadors', rec);
+        pendents.push({ wid: w.id, it });
         out.creats.push({ nom: [nom, cognom1].filter(Boolean).join(' '), usuari: rec.usuari, contrasenya: pass, id: w.id });
       }
     }
@@ -545,12 +566,45 @@ const A = {
         } catch { /* servei no vàlid o amb gent confirmada: es deixa com està */ }
       }
     }
+    // Qui va cada dia: va = true -> confirmat al servei (amb hores si n'hi ha); va = false -> no ve al seu torn fix
+    const cfg = await getConfig();
+    const catCache = new Map();
+    for (const { wid, it } of pendents) {
+      const nom = [it.nom, it.cognom1].filter(Boolean).join(' ');
+      for (const c of (Array.isArray(it.canvis) ? it.canvis : []).slice(0, 400)) {
+        try {
+          if (c.cat) {
+            if (!isDate(c.cat)) continue;
+            if (!catCache.has(c.cat)) catCache.set(c.cat, await list('caterings', { dia: c.cat }));
+            const cats = catCache.get(c.cat);
+            if (cats.length !== 1) {
+              out.avisos.push(`${nom}: càtering del ${c.cat.split('-').reverse().join('/')} ${cats.length ? '(n\'hi ha més d\'un, tria\'l a Càterings)' : '(encara no està creat)'}`);
+              continue;
+            }
+            await A.a_cat_confirm(s, { catering: cats[0].id, treballador: wid, estat: 'confirmat' });
+            out.canvis++;
+            continue;
+          }
+          checkSlot(c, cfg);
+          const k = { treballador: wid, dia: c.dia, torn: c.torn, lloc: c.lloc };
+          if (c.va) {
+            const cur = (await list('apunts', k))[0];
+            const rec = { ...k, confirmat: true, hores: txt(c.hores, 20), ...(cur ? {} : { afegit_per: 'admin' }) };
+            if (cur) await update(cur.id, rec);
+            else await insert('apunts', rec);
+          } else {
+            await A.a_absencia_set(s, { ...k, on: true, motiu: c.motiu });
+          }
+          out.canvis++;
+        } catch { /* dia o local no vàlid: es salta */ }
+      }
+    }
     return out;
   },
 
   /* ---- còpia de seguretat ---- */
   async a_backup() {
-    const cols = ['config', 'treballadors', 'hores', 'caterings', 'disp_cat', 'disp_rest', 'serveis', 'apunts'];
+    const cols = ['config', 'treballadors', 'hores', 'caterings', 'disp_cat', 'disp_rest', 'serveis', 'apunts', 'absencies'];
     const out = { creat: new Date().toISOString() };
     for (const c of cols) out[c] = await list(c);
     return out;

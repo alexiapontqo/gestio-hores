@@ -95,6 +95,9 @@ export default function ImportFitxes({ workers, onClose, onDone }) {
                 </table>
               </div>
               {dupTargets.length > 0 && <p className="warn">Hi ha dues fitxes assignades al mateix treballador (en vermell). Revisa-ho.</p>}
+              {rows.some((r) => r.target && (r.it.canvis || []).length) && (
+                <p className="info">També es posarà qui va cada dia ({rows.reduce((n, r) => n + (r.target ? (r.it.canvis || []).length : 0), 0)} canvis): extres confirmats, fixos que no venen i canvis d'hores.</p>
+              )}
               {(file.serveis || []).length > 0 && (
                 <div className="info">
                   També s'aplicaran {file.serveis.length} canvis de serveis:
@@ -103,7 +106,7 @@ export default function ImportFitxes({ workers, onClose, onDone }) {
                   </ul>
                 </div>
               )}
-              <p className="muted sm">Als treballadors que ja existeixen només se'ls posa el tipus, les àrees, els locals i l'horari. No es toca la contrasenya, el preu ni el sou. Als nous se'ls crea un usuari i una contrasenya.</p>
+              <p className="muted sm">Als treballadors que ja existeixen se'ls posa el nom complet, el tipus, les àrees, els locals i l'horari. No es toca la contrasenya, el preu ni el sou. Als nous se'ls crea un usuari i una contrasenya.</p>
               <div className="actions">
                 <button className="btn" onClick={onClose} disabled={busy}>Cancel·lar</button>
                 <button className="btn main" onClick={apply} disabled={busy || dupTargets.length > 0}>{busy ? 'Important...' : `Importar ${rows.filter((r) => r.target).length} fitxes`}</button>
@@ -114,7 +117,13 @@ export default function ImportFitxes({ workers, onClose, onDone }) {
       )}
       {res && (
         <>
-          <p className="info">Fet: {res.actualitzats} fitxes actualitzades, {res.creats.length} treballadors nous i {res.serveis} serveis.</p>
+          <p className="info">Fet: {res.actualitzats} fitxes actualitzades, {res.creats.length} treballadors nous, {res.serveis} serveis{res.canvis ? ` i ${res.canvis} canvis de qui va cada dia` : ''}.</p>
+          {(res.avisos || []).length > 0 && (
+            <div className="reminder">
+              <strong>No s'han pogut posar:</strong>
+              <ul>{res.avisos.map((a) => <li key={a}>{a}</li>)}</ul>
+            </div>
+          )}
           {res.creats.length > 0 && (
             <>
               <p className="muted sm">Aquests són els accessos dels treballadors nous. També surten a l'Excel de fitxes.</p>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { call } from '../api.js';
 import { ErrorBox, Spinner, useLoad, WeekNav } from '../ui.jsx';
-import { addDays, cmp, dayNum, dayShort, fitxaKey, localCls, mondayOf, TORN, weekLabel } from '../util.js';
+import { addDays, cap, cmp, dayNum, dayShort, fitxaKey, localCls, mondayOf, TORN, weekLabel } from '../util.js';
 
 function Loc({ l }) {
   return <span className={`loc ${localCls(l)}`}>{l}</span>;
@@ -20,9 +20,17 @@ export default function Horari({ worker, today, onGo, canServeis, canCat }) {
     const k = fitxaKey(d);
     const h = k && (data?.horari || {})[k];
     const closed = (torn, lloc) => (data?.tancats || []).some((t) => t.dia === d && t.torn === torn && t.lloc === lloc);
-    if (h?.m) out.push({ key: 'fm', torn: 'm', lloc: h.m, kind: closed('m', h.m) ? 'tancat' : 'fix' });
-    if (h?.v) out.push({ key: 'fv', torn: 'v', lloc: h.v, kind: closed('v', h.v) ? 'tancat' : 'fix', rot: !!h.vr });
-    for (const s of (data?.serveis || []).filter((x) => x.dia === d)) out.push({ key: s.id, torn: s.torn, lloc: s.lloc, kind: 'extra' });
+    const absent = (torn, lloc) => (data?.absencies || []).find((a) => a.dia === d && a.torn === torn && a.lloc === lloc);
+    const extres = (data?.serveis || []).filter((x) => x.dia === d);
+    const fixKind = (torn, lloc) => (closed(torn, lloc) ? 'tancat' : absent(torn, lloc) ? 'fora' : 'fix');
+    const rotDecided = h?.vr && (absent('v', h.v) || extres.some((x) => x.torn === 'v' && x.lloc === h.v));
+    if (h?.m) out.push({ key: 'fm', torn: 'm', lloc: h.m, kind: fixKind('m', h.m), motiu: absent('m', h.m)?.motiu });
+    if (h?.v) out.push({ key: 'fv', torn: 'v', lloc: h.v, kind: fixKind('v', h.v), motiu: absent('v', h.v)?.motiu, rot: !!h.vr && !rotDecided });
+    for (const s of extres) {
+      const f = out.find((x) => x.torn === s.torn && x.lloc === s.lloc && x.kind === 'fix');
+      if (f) { f.hores = s.hores || ''; continue; }
+      out.push({ key: s.id, torn: s.torn, lloc: s.lloc, kind: 'extra', hores: s.hores || '' });
+    }
     out.sort((a, b) => cmp(a.torn, b.torn));
     const cats = (data?.caterings || []).filter((c) => c.dia === d);
     return { out, cats };
@@ -33,7 +41,7 @@ export default function Horari({ worker, today, onGo, canServeis, canCat }) {
     const { out, cats } = itemsOf(d);
     return out.length || cats.length;
   });
-  const working = (out) => out.filter((x) => x.kind !== 'tancat');
+  const working = (out) => out.filter((x) => x.kind === 'fix' || x.kind === 'extra');
   const closedNotes = (out) => {
     const by = {};
     out.filter((x) => x.kind === 'tancat').forEach((x) => { by[x.lloc] = [...(by[x.lloc] || []), x.torn]; });
@@ -64,16 +72,18 @@ export default function Horari({ worker, today, onGo, canServeis, canCat }) {
               <div key={d} className={`dayrow ${d === today ? 'today' : ''} ${d < today ? 'past' : ''}`}>
                 <div className="dnum"><b>{dayNum(d)}</b><span>{dayShort(d)}</span></div>
                 <div className="shifts">
-                  {!working(out).length && !cats.length && <span className="festa">{d === today ? 'Avui fas festa' : 'Festa'}</span>}
+                  {!working(out).length && !cats.length && <span className="festa">{d === today ? 'Avui fas festa' : cap(out.find((x) => x.kind === 'fora')?.motiu || 'festa')}</span>}
                   {working(out).map((x) => (
                     <div className="shift" key={x.key}>
                       <span className="t">{TORN[x.torn]}</span>
                       <Loc l={x.lloc} />
-                      {x.kind === 'extra' && <span className="pill ok">Extra confirmat</span>}
+                      {x.hores && <span className="hrs">{x.hores}</span>}
+                      {x.kind === 'extra' && <span className="pill ok">Confirmat</span>}
                       {x.rot && <span className="pill gray">Rotatiu</span>}
                     </div>
                   ))}
                   {closedNotes(out).map((t) => <span key={t} className="note muted sm">{t}</span>)}
+                  {(working(out).length > 0 || cats.length > 0) && out.filter((x) => x.kind === 'fora').map((x) => <span key={x.key} className="note muted sm">{x.torn === 'm' ? 'Migdia' : 'Vespre'}: no hi vas ({x.motiu})</span>)}
                   {cats.map((c) => (
                     <div className="shift" key={c.id}>
                       <span className="t">Càtering</span>
@@ -88,7 +98,7 @@ export default function Horari({ worker, today, onGo, canServeis, canCat }) {
         </div>
       )}
       {data && anyRot && <p className="muted sm">Rotatiu vol dir que una d'aquestes nits de la setmana fas festa, per torns amb els companys.</p>}
-      {data && fix && <p className="muted sm">És el teu horari habitual. Si algun dia canvia, te'l diran.</p>}
+      {data && fix && <p className="muted sm">Aquí hi surt el teu horari amb els canvis que t'hagin posat: dies que no hi vas i serveis de més.</p>}
       {data && nothing && !fix && (
         <div className="empty">
           Aquesta setmana encara no tens res confirmat.

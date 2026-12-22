@@ -69,6 +69,7 @@ export default function DispCat() {
             </div>
           );
         })}
+      {data && <p className="muted sm">Si al final no hi pots anar: si encara no t'han confirmat, treu-te tu mateix aquí. Si ja estàs confirmat, avisa per WhatsApp.</p>}
     </>
   );
 }

@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { call } from '../api.js';
 import { Empty, ErrorBox, Seg, Spinner, useLoad, useToast } from '../ui.jsx';
 import { ICheck } from '../icons.jsx';
-import { cap, cmp, fmtLong, localCls, TORN } from '../util.js';
+import { cap, cmp, fmtLong, localCls, todayISO, TORN } from '../util.js';
+
+const MESOS = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre'];
+const deMes = (m) => (/^[aeiou]/.test(m) ? `d'${m}` : `de ${m}`);
 
 const k = (s) => `${s.dia}|${s.torn}|${s.lloc}`;
 
@@ -36,6 +39,9 @@ export default function Serveis({ worker }) {
     <>
       <div className="page-title"><h2>Serveis on falta gent</h2></div>
       <p className="lead">Apunta't als serveis que puguis fer. Quan et confirmin, et sortirà al teu horari.</p>
+      {Number(todayISO().slice(8, 10)) >= 20 && (
+        <p className="reminder">Ja et pots apuntar als serveis {deMes(MESOS[Number(todayISO().slice(5, 7)) % 12])}. Fes-ho abans que acabi aquest mes.</p>
+      )}
       {mineLocals.length > 0 && (
         <div className="filterbar">
           <Seg label="Quins serveis" value={filter} onChange={setFilter} options={[['meus', mineLocals.length === 1 ? `Només ${mineLocals[0]}` : 'Els meus locals'], ['tots', 'Tots els locals']]} />
@@ -72,6 +78,7 @@ export default function Serveis({ worker }) {
           })}
         </section>
       ))}
+      {data && <p className="muted sm">Si al final no hi pots anar: si encara no t'han confirmat, treu-te tu mateix aquí. Si ja estàs confirmat, avisa per WhatsApp.</p>}
     </>
   );
 }

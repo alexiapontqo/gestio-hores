@@ -94,7 +94,7 @@ p { margin: 0; }
 .link.danger { color: var(--red); }
 
 /* ---------- formularis ---------- */
-input[type=text], input[type=password], input[type=date], input[type=time], input[type=number], select, textarea {
+input[type=text], input[type=search], input[type=password], input[type=date], input[type=time], input[type=number], select, textarea {
   width: 100%; border: 1px solid var(--line-2); border-radius: 10px; padding: 11px 12px; background: #fff; min-height: 46px;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--fageda-2); outline: 2px solid var(--fageda-l); outline-offset: 0; }
@@ -421,3 +421,23 @@ select.sm { width: auto; min-height: 36px; padding: 5px 8px; font-size: .88rem; 
 .wname.off { color: var(--muted); }
 @media (max-width: 620px) { .dturns { grid-template-columns: 1fr; } }
 .shift .hrs { font-size: .86rem; font-weight: 700; }
+
+/* càterings a la pàgina de serveis i panell per afegir gent */
+.catcell { padding: 4px; display: grid; gap: 4px; align-content: start; min-height: 44px; border-radius: 10px; background: #faf9f7; }
+.catb { text-align: left; display: grid; gap: 3px; border: 1px solid var(--line); border-left: 4px solid var(--band, var(--lx)); border-radius: 9px; padding: 6px 8px; background: #fff; font-size: .84rem; color: var(--ink); }
+.catb:hover, .catb:focus-visible { border-color: var(--band, var(--lx)); }
+.catb .sr2 { font-size: .76rem; color: var(--muted); }
+.catextra { display: grid; gap: 6px; margin-top: 12px; max-width: 420px; }
+.catextra-i { display: grid; gap: 3px; }
+button.dcat { text-align: left; color: var(--ink); }
+button.dcat:hover { background: #fff; border-color: var(--band, var(--lx)); }
+.catdet { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; }
+.catp { display: grid; gap: 16px; }
+.catp .sect h3 { font-size: 1rem; margin-bottom: 6px; }
+.catp-list { display: grid; gap: 0; max-height: 340px; overflow: auto; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.catp-list .ch { padding: 6px 10px; border-bottom: 1px solid var(--line); gap: 8px; }
+.catp-list .ch:last-child { border-bottom: 0; }
+.catp-list .wname { font-weight: 600; }
+.catp-list .tag { margin-left: 4px; font-weight: 600; }
+@media (max-width: 700px) { .catdet { grid-template-columns: 1fr; } }
+.catdet > .sect { align-content: start; align-self: start; }

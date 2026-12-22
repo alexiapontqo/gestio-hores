@@ -221,7 +221,11 @@ const W = {
     if (!veuServeis(s.worker)) return { serveis: [], mine: [] };
     const cfg = await getConfig();
     const from = todayMadrid();
-    const to = addDays(mondayOf(from), 7 * 5 - 1);
+    // 5 setmanes; a partir del dia 20 també tot el mes que ve, perquè s'hi puguin apuntar abans que comenci
+    let to = addDays(mondayOf(from), 7 * 5 - 1);
+    const [y, m, d] = from.split('-').map(Number);
+    const endNext = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+    if (d >= 20 && endNext > to) to = endNext;
     const serveis = (await effectiveServices(cfg, from, to)).filter((x) => x.obert);
     const mine = await list('apunts', { treballador: s.worker.id, dia: { gte: from } });
     return { serveis, mine: mine.map(strip) };
@@ -446,7 +450,7 @@ const A = {
     const [serveis, apunts, absencies, caterings, disp] = await Promise.all([
       effectiveServices(cfg, r.gte, r.lte), list('apunts', { dia: r }), list('absencies', { dia: r }), list('caterings', { dia: r }), list('disp_cat', { dia: r }),
     ]);
-    return { serveis, apunts: apunts.map(strip), absencies: absencies.map(strip), caterings: caterings.map(strip), cat_confirmats: disp.filter((d) => d.confirmat).map(strip) };
+    return { serveis, apunts: apunts.map(strip), absencies: absencies.map(strip), caterings: caterings.map(strip), cat_disp: disp.map(strip), cat_confirmats: disp.filter((d) => d.confirmat).map(strip) };
   },
   async a_servei_set(s, p) {
     const cfg = await getConfig();
@@ -510,7 +514,12 @@ const A = {
       return { removed: true };
     }
     const confirmat = p.estat === 'confirmat';
-    const rec = { treballador: w.id, catering: cat.id, dia: cat.dia, estat: cur?.estat === 'no' && !confirmat ? 'no' : 'si', confirmat };
+    // Si l'havia afegit l'administració i ara es treu, no queda com a "disponible": s'esborra
+    if (!confirmat && cur?.afegit_per === 'admin') {
+      await remove(cur.id);
+      return { removed: true };
+    }
+    const rec = { treballador: w.id, catering: cat.id, dia: cat.dia, estat: cur?.estat === 'no' && !confirmat ? 'no' : 'si', confirmat, ...(!cur && confirmat ? { afegit_per: 'admin' } : {}) };
     return strip(cur ? await update(cur.id, rec) : await insert('disp_cat', rec));
   },
 

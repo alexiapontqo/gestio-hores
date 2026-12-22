@@ -427,8 +427,9 @@ select.sm { width: auto; min-height: 36px; padding: 5px 8px; font-size: .88rem; 
 .catb { text-align: left; display: grid; gap: 3px; border: 1px solid var(--line); border-left: 4px solid var(--band, var(--lx)); border-radius: 9px; padding: 6px 8px; background: #fff; font-size: .84rem; color: var(--ink); }
 .catb:hover, .catb:focus-visible { border-color: var(--band, var(--lx)); }
 .catb .sr2 { font-size: .76rem; color: var(--muted); }
-.catextra { display: grid; gap: 6px; margin-top: 12px; max-width: 420px; }
-.catextra-i { display: grid; gap: 3px; }
+.catextra { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin: 0 0 12px; }
+.catextra > .muted { flex-basis: 100%; }
+.catextra-i { display: grid; gap: 3px; width: 240px; }
 button.dcat { text-align: left; color: var(--ink); }
 button.dcat:hover { background: #fff; border-color: var(--band, var(--lx)); }
 .catdet { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; }

@@ -120,6 +120,22 @@ function DayView({ dia, data, workers, locals, label, onOpen, onCat }) {
   const wMap = new Map(workers.map((w) => [w.id, w]));
   return (
     <div className="dview">
+      {cats.length > 0 && (
+        <section className="dloc l-cat">
+          <h3>Càterings</h3>
+          <div className="dcats">
+            {cats.map((c) => {
+              const ids = confOf(c);
+              return (
+                <button key={c.id} className="dcat" onClick={() => onCat(c)}>
+                  <span className="dth"><b>{c.client}</b><span className="n">{[c.hora, c.lloc].filter(Boolean).join(', ')}</span></span>
+                  {ids.length ? <People list={ids.map((id) => ({ id, w: wMap.get(id), kind: 'ok' }))} label={label} /> : <span className="muted sm">Encara no hi ha ningú. Toca per afegir gent.</span>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
       {!isWorkDay(dia) && <p className="closed">Dilluns i diumenge els restaurants tanquen.</p>}
       {isWorkDay(dia) && locals.map((l) => (
         <section key={l} className={`dloc ${localCls(l)}`}>
@@ -144,22 +160,6 @@ function DayView({ dia, data, workers, locals, label, onOpen, onCat }) {
           </div>
         </section>
       ))}
-      {cats.length > 0 && (
-        <section className="dloc l-cat">
-          <h3>Càterings</h3>
-          <div className="dcats">
-            {cats.map((c) => {
-              const ids = confOf(c);
-              return (
-                <button key={c.id} className="dcat" onClick={() => onCat(c)}>
-                  <span className="dth"><b>{c.client}</b><span className="n">{[c.hora, c.lloc].filter(Boolean).join(', ')}</span></span>
-                  {ids.length ? <People list={ids.map((id) => ({ id, w: wMap.get(id), kind: 'ok' }))} label={label} /> : <span className="muted sm">Encara no hi ha ningú. Toca per afegir gent.</span>}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
     </div>
   );
 }
@@ -386,6 +386,7 @@ export default function AdminServeis({ workers, config, today }) {
             return (
               <section key={d} className="daygroup">
                 <h3><button className="link" onClick={() => goDay(d)}>{cap(fmtLong(d))}</button></h3>
+                {catsOf(d).map((c) => <CatBtn key={c.id} c={c} cls="srow l-cat" />)}
                 {shown.map((s) => {
                   const here = apunts.filter((a) => key(a) === key(s));
                   const { list } = whoIn(s, workers, apunts, absencies);
@@ -400,7 +401,6 @@ export default function AdminServeis({ workers, config, today }) {
                     </button>
                   );
                 })}
-                {catsOf(d).map((c) => <CatBtn key={c.id} c={c} cls="srow l-cat" />)}
                 {!shown.length && !catsOf(d).length && <p className="muted sm">Cap servei obert.</p>}
                 <div className="chips">
                   {closed.map((s) => <button key={key(s)} className="chip" onClick={() => setSel(s)}>+ {localCode(s.lloc)} {TORN[s.torn].toLowerCase()}</button>)}
@@ -412,11 +412,30 @@ export default function AdminServeis({ workers, config, today }) {
       )}
       {data && !isDay && (
         <div className="sgrid-wrap" style={{ overflowX: 'auto' }}>
+          {extraDays.length > 0 && (
+            <div className="catextra l-cat">
+              <span className="muted sm">Càterings en dilluns o diumenge aquesta setmana:</span>
+              {cats.filter((c) => !isWorkDay(c.dia)).map((c) => (
+                <div key={c.id} className="catextra-i"><span className="muted xs">{cap(fmtLong(c.dia))}</span><CatBtn c={c} /></div>
+              ))}
+            </div>
+          )}
+
           <div className="sgrid" role="grid">
             <div />
             {days.map((d) => (
               <button key={d} className={`h hbtn ${d === today ? 'today' : ''}`} onClick={() => goDay(d)} title="Veure només aquest dia">{DOW_NOM[(parse(d).getDay() + 6) % 7]}<small>{dayNum(d)} {monthShort(d)}</small></button>
             ))}
+            {cats.some((c) => isWorkDay(c.dia)) && (
+              <>
+            <div className="rl l-cat"><b>Càterings</b><span>{cats.filter((c) => isWorkDay(c.dia)).length} aquesta setmana</span></div>
+              {days.map((d) => (
+                <div key={d} className="catcell l-cat">
+                  {catsOf(d).map((c) => <CatBtn key={c.id} c={c} />)}
+                </div>
+              ))}
+              </>
+            )}
             {locals.map((l) => ['m', 'v'].map((t) => (
               <div key={l + t} style={{ display: 'contents' }}>
                 <div className={`rl ${localCls(l)}`}><b>{l}</b><span>{TORN[t]}</span></div>
@@ -442,21 +461,7 @@ export default function AdminServeis({ workers, config, today }) {
                 })}
               </div>
             )))}
-            <div className="rl l-cat"><b>Càterings</b><span>{cats.length ? `${cats.length} aquesta setmana` : 'Cap'}</span></div>
-            {days.map((d) => (
-              <div key={d} className="catcell l-cat">
-                {catsOf(d).map((c) => <CatBtn key={c.id} c={c} />)}
-              </div>
-            ))}
           </div>
-          {extraDays.length > 0 && (
-            <div className="catextra l-cat">
-              <span className="muted sm">Càterings en dilluns o diumenge:</span>
-              {cats.filter((c) => !isWorkDay(c.dia)).map((c) => (
-                <div key={c.id} className="catextra-i"><span className="muted xs">{cap(fmtLong(c.dia))}</span><CatBtn c={c} /></div>
-              ))}
-            </div>
-          )}
         </div>
       )}
       <div className="legend">

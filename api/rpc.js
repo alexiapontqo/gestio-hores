@@ -404,6 +404,32 @@ const A = {
     ]);
     return { caterings: caterings.map(strip), disp: disp.map(strip), hores: hores.map(strip) };
   },
+  // Carregar molts càterings de cop (des d'un fitxer). No duplica: si aquell dia ja n'hi ha un amb un nom semblant, se salta.
+  async a_cat_import(s, p) {
+    if (!Array.isArray(p.caterings) || !p.caterings.length || p.caterings.length > 300) throw bad('Fitxer no vàlid.');
+    const GEN = new Set(['casament', 'sopar', 'dinar', 'catering', 'empresa', 'festa', 'anys', 'emportar', 'jubilacio', 'nadal']);
+    const words = (x) => norm(x).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter((w) => w.length >= 4 && !GEN.has(w));
+    const all = await list('caterings');
+    const out = { creats: 0, ja: [] };
+    for (const c of p.caterings) {
+      if (!isDate(c.dia)) continue;
+      const client = String(c.client || '').trim().slice(0, 80);
+      if (!client) continue;
+      const wc = words(client);
+      const dup = all.find((x) => x.dia === c.dia && (norm(x.client) === norm(client) || words(x.client).some((w) => wc.includes(w))));
+      if (dup) { out.ja.push(`${c.dia.split('-').reverse().join('/')} ${client}`); continue; }
+      const rec = {
+        dia: c.dia,
+        client,
+        lloc: String(c.lloc || '').trim().slice(0, 80) || 'Per concretar',
+        hora: isTime(c.hora) ? c.hora : '',
+        nota: String(c.nota || '').trim().slice(0, 300),
+      };
+      all.push(await insert('caterings', rec));
+      out.creats++;
+    }
+    return out;
+  },
   async a_catering_save(s, p) {
     if (!isDate(p.dia)) throw bad('Data no vàlida.');
     const client = String(p.client || '').trim();

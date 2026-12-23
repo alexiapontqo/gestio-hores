@@ -442,3 +442,4 @@ button.dcat:hover { background: #fff; border-color: var(--band, var(--lx)); }
 .catp-list .tag { margin-left: 4px; font-weight: 600; }
 @media (max-width: 700px) { .catdet { grid-template-columns: 1fr; } }
 .catdet > .sect { align-content: start; align-self: start; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }

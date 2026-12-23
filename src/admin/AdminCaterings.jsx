@@ -39,6 +39,67 @@ function CateringForm({ initial, today, onSave, onCancel }) {
   );
 }
 
+// Carregar càterings des d'un fitxer (.json) amb una llista
+function ImportCaterings({ onDone, onCancel }) {
+  const toast = useToast();
+  const [items, setItems] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState(null);
+  async function pick(e) {
+    setErr(''); setItems(null); setRes(null);
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (!Array.isArray(j.caterings) || !j.caterings.length) throw new Error();
+      setItems(j.caterings);
+    } catch {
+      setErr('Aquest fitxer no té una llista de càterings vàlida.');
+    }
+  }
+  async function apply() {
+    setBusy(true);
+    try {
+      const r = await call('a_cat_import', { caterings: items });
+      setRes(r);
+      toast(`${r.creats} càterings carregats`);
+      await onDone();
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="form">
+      {!res && <Field label="Fitxer amb els càterings (.json)"><input type="file" accept=".json,application/json" onChange={pick} /></Field>}
+      {err && <p className="error">{err}</p>}
+      {items && !res && (
+        <>
+          <p className="info">Es carregaran {items.length} càterings. Si un dia ja n'hi ha un amb un nom semblant, se salta (no es duplica).</p>
+          <div className="tw" style={{ maxHeight: 340, overflow: 'auto' }}>
+            <table>
+              <thead><tr><th>Data</th><th>Client</th><th>Lloc</th><th>Hora</th></tr></thead>
+              <tbody>{items.map((c, i) => <tr key={i}><td>{c.dia.split('-').reverse().join('/')}</td><td>{c.client}</td><td>{c.lloc}</td><td>{c.hora}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <div className="actions">
+            <button className="btn" onClick={onCancel}>Cancel·lar</button>
+            <button className="btn main" disabled={busy} onClick={apply}>{busy ? 'Carregant...' : `Carregar ${items.length} càterings`}</button>
+          </div>
+        </>
+      )}
+      {res && (
+        <>
+          <p className="info">Fet: {res.creats} càterings nous.{res.ja.length ? ` ${res.ja.length} ja hi eren i no s'han tornat a posar.` : ''}</p>
+          {res.ja.length > 0 && <ul className="muted sm">{res.ja.map((x) => <li key={x}>{x}</li>)}</ul>}
+          <div className="actions"><button className="btn main" onClick={onCancel}>Tancar</button></div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function AdminCaterings({ workers, today }) {
   const toast = useToast();
   const [view, setView] = useState('propers');
@@ -46,6 +107,7 @@ export default function AdminCaterings({ workers, today }) {
   const [sort, setSort] = useState({ key: 'dia', dir: 1 });
   const [open, setOpen] = useState(null);
   const [modal, setModal] = useState(null); // {initial}
+  const [imp, setImp] = useState(false);
   const names = useMemo(() => displayNames(workers), [workers]);
 
   const rng = view === 'propers' ? [today, addDays(today, 700)] : view === 'passats' ? [addDays(today, -700), addDays(today, -1)] : [addDays(today, -365), addDays(today, 365)];
@@ -101,7 +163,10 @@ export default function AdminCaterings({ workers, today }) {
     <section className="card">
       <div className="ch">
         <h2>Càterings</h2>
-        <button className="btn green sm" onClick={() => setModal({})}>+ Nou càtering</button>
+        <span className="btns">
+          <button className="btn sm" onClick={() => setImp(true)}>Importar càterings</button>
+          <button className="btn green sm" onClick={() => setModal({})}>+ Nou càtering</button>
+        </span>
       </div>
       <p className="muted sm">Tots els extres veuen els càterings que publiques aquí i diuen si estan disponibles o no. Obre'n un per confirmar qui hi va o afegir-hi gent directament.</p>
       <div className="toolbar">
@@ -159,6 +224,11 @@ export default function AdminCaterings({ workers, today }) {
         </div>
       )}
       <p className="muted sm">Toca una fila per veure qui hi va, confirmar els disponibles o afegir gent directament. Toca les capçaleres Data, Client o Lloc per ordenar.</p>
+      {imp && (
+        <Modal title="Importar càterings" onClose={() => setImp(false)}>
+          <ImportCaterings onDone={reload} onCancel={() => setImp(false)} />
+        </Modal>
+      )}
       {modal && (
         <Modal title={modal.initial ? 'Editar càtering' : 'Nou càtering'} onClose={() => setModal(null)}>
           <CateringForm initial={modal.initial} today={today} onSave={save} onCancel={() => setModal(null)} />

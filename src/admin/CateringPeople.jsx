@@ -4,7 +4,7 @@ import { useToast } from '../ui.jsx';
 import { cmp, tipusLabel } from '../util.js';
 
 const nrm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-export const veuCaterings = (w) => w.actiu !== false && !w.baixa && (w.fa_catering || (w.tipus && w.tipus !== 'fix'));
+export const veuCaterings = (w) => w.actiu !== false && !w.baixa && (w.tipus === 'extra' || (typeof w.fa_catering === 'boolean' ? w.fa_catering : !!(w.tipus && w.tipus !== 'fix')));
 
 // Qui va a un càtering: confirmats a dalt i, a sota, tothom per afegir-lo directament (amb la seva resposta)
 export default function CateringPeople({ catering, disp, workers, names, onChanged }) {

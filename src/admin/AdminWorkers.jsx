@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { call } from '../api.js';
+import { veuCaterings } from './CateringPeople.jsx';
 import { Empty, Field, Modal, Seg, useToast } from '../ui.jsx';
 import { downloadFitxes } from '../excel.js';
 import { AREES, cmp, DIES_FITXA, fullName, localCls, localCode, LOCALS_EXTRA, sortWorkers, tipusLabel, TIPUS } from '../util.js';
@@ -147,7 +148,7 @@ function WorkerForm({ initial, workers, config, onSave, onDelete, onCancel }) {
             </div>
           </Field>
         </div>
-        <label className="check"><input type="checkbox" checked={f.fa_restaurant} onChange={set('fa_restaurant')} />Es pot apuntar als serveis de restaurant on falta gent</label>
+        <label className="check"><input type="checkbox" checked={f.fa_restaurant} onChange={set('fa_restaurant')} />Es pot apuntar als serveis de restaurant on falta gent (només dels seus locals)</label>
         <label className="check"><input type="checkbox" checked={extra || f.fa_catering} disabled={extra} onChange={set('fa_catering')} />Veu els càterings i s'hi pot apuntar{extra ? ' (els extres sempre)' : ''}</label>
         <label className="check"><input type="checkbox" checked={f.actiu} onChange={set('actiu')} />Actiu (si el desactives, ja no pot entrar)</label>
       </div>
@@ -252,7 +253,7 @@ export default function AdminWorkers({ workers, setWorkers, config, reloadAll })
                     <td><MiniHorari h={w.horari} /></td>
                     <td>{w.usuari}</td>
                     <td>{w.contrasenya}</td>
-                    <td><span className="names">{w.fa_restaurant && <span className="tag">Serveis</span>}{(w.fa_catering || (w.tipus && w.tipus !== 'fix')) && <span className="tag blue">Càterings</span>}</span></td>
+                    <td><span className="names">{w.fa_restaurant && <span className="tag">Serveis</span>}{veuCaterings({ ...w, actiu: true, baixa: false }) && <span className="tag blue">Càterings</span>}</span></td>
                   </tr>
                 ))}
               </tbody>

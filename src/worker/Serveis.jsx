@@ -11,8 +11,6 @@ const k = (s) => `${s.dia}|${s.torn}|${s.lloc}`;
 
 export default function Serveis({ worker }) {
   const toast = useToast();
-  const mineLocals = (worker.locals || []).filter(Boolean);
-  const [filter, setFilter] = useState(mineLocals.length ? 'meus' : 'tots');
   const { data, loading, error, reload, setData } = useLoad(() => call('w_serveis'), []);
   const [busy, setBusy] = useState(null);
 
@@ -30,7 +28,7 @@ export default function Serveis({ worker }) {
   }
 
   const mine = new Map((data?.mine || []).map((m) => [k(m), m]));
-  let list = (data?.serveis || []).filter((s) => filter === 'tots' || mineLocals.includes(s.lloc) || mine.has(k(s)));
+  let list = [...(data?.serveis || [])];
   list = list.sort((a, b) => cmp(a.dia, b.dia) || cmp(a.torn, b.torn) || cmp(a.lloc, b.lloc));
   const byDay = new Map();
   list.forEach((s) => byDay.set(s.dia, [...(byDay.get(s.dia) || []), s]));
@@ -42,14 +40,10 @@ export default function Serveis({ worker }) {
       {Number(todayISO().slice(8, 10)) >= 20 && (
         <p className="reminder">Ja et pots apuntar als serveis {deMes(MESOS[Number(todayISO().slice(5, 7)) % 12])}. Fes-ho abans que acabi aquest mes.</p>
       )}
-      {mineLocals.length > 0 && (
-        <div className="filterbar">
-          <Seg label="Quins serveis" value={filter} onChange={setFilter} options={[['meus', mineLocals.length === 1 ? `Només ${mineLocals[0]}` : 'Els meus locals'], ['tots', 'Tots els locals']]} />
-        </div>
-      )}
+      {(data?.locals || []).length > 0 && <p className="muted sm">Et surten els serveis de: {data.locals.join(', ')}.</p>}
       {loading && <Spinner />}
       {error && <ErrorBox msg={error} onRetry={reload} />}
-      {data && !list.length && <Empty>Ara mateix no hi ha cap servei obert{filter === 'meus' ? ' als teus locals' : ''}.</Empty>}
+      {data && !list.length && <Empty>Ara mateix no hi ha cap servei obert{(data?.locals || []).length ? ' als teus locals' : ''}.</Empty>}
       {[...byDay].map(([dia, ss]) => (
         <section className="daygroup" key={dia}>
           <h3>{cap(fmtLong(dia))}</h3>

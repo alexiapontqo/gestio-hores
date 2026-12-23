@@ -10,7 +10,10 @@ const DIES = ['dt', 'dc', 'dj', 'dv', 'ds'];
 const TORNS = ['m', 'v'];
 // Què veu el treballador: serveis de restaurant i/o càterings
 const veuServeis = (w) => !!w.fa_restaurant;
-const veuCaterings = (w) => !!w.fa_catering || (w.tipus && w.tipus !== 'fix');
+// Els extres sempre veuen els càterings; la resta, segons la fitxa (si no hi ha res marcat, els que no són fixos)
+const veuCaterings = (w) => w.tipus === 'extra' || (typeof w.fa_catering === 'boolean' ? w.fa_catering : !!(w.tipus && w.tipus !== 'fix'));
+// Serveis de restaurant que veu: els dels seus locals (si no en té cap de restaurant, tots)
+const localsServeis = (w, cfg) => (w.locals || []).filter((l) => (cfg.restaurants || []).includes(l));
 const pubWorker = (w) => ({
   id: w.id, nom: fullName(w), tipus: w.tipus || '', arees: w.arees || [], locals: w.locals || [], horari: w.horari || {}, baixa: !!w.baixa,
   fa_restaurant: veuServeis(w), fa_catering: veuCaterings(w),
@@ -226,14 +229,17 @@ const W = {
     const [y, m, d] = from.split('-').map(Number);
     const endNext = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
     if (d >= 20 && endNext > to) to = endNext;
-    const serveis = (await effectiveServices(cfg, from, to)).filter((x) => x.obert);
+    const meus = localsServeis(s.worker, cfg);
+    const serveis = (await effectiveServices(cfg, from, to)).filter((x) => x.obert && (!meus.length || meus.includes(x.lloc)));
     const mine = await list('apunts', { treballador: s.worker.id, dia: { gte: from } });
-    return { serveis, mine: mine.map(strip) };
+    return { serveis, mine: mine.map(strip), locals: meus };
   },
   async w_apunt_set(s, p) {
     if (!veuServeis(s.worker)) throw bad('No tens accés als serveis de restaurant.');
     const cfg = await getConfig();
     checkSlot(p, cfg);
+    const meus = localsServeis(s.worker, cfg);
+    if (p.on && meus.length && !meus.includes(p.lloc)) throw bad('Només et pots apuntar als serveis dels teus locals.');
     if (p.dia < todayMadrid()) throw bad('Aquest dia ja ha passat.');
     const cur = (await list('apunts', { treballador: s.worker.id, dia: p.dia, torn: p.torn, lloc: p.lloc }))[0];
     if (!p.on) {
@@ -569,7 +575,7 @@ const A = {
         const patch = { tipus: f.tipus || cur.tipus || '', arees: f.arees.length ? f.arees : cur.arees || [], locals: f.locals.length ? f.locals : cur.locals || [], ...extra };
         if (Object.keys(f.horari).length) patch.horari = f.horari;
         // El nom del fitxer és el bo: nom i cognoms complets, sense sobrenoms. L'usuari no es toca.
-        const nouNom = txt(it.nom, 40);
+        const nouNom = it.canviar_nom === false ? '' : txt(it.nom, 40);
         if (nouNom) Object.assign(patch, { nom: nouNom, cognom1: txt(it.cognom1, 40), cognom2: txt(it.cognom2, 40) });
         patch.sobrenom = '';
         if (typeof it.baixa === 'boolean') patch.baixa = it.baixa;

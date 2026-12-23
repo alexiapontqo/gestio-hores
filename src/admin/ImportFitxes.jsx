@@ -20,6 +20,17 @@ function autoMatch(it, workers) {
     m = act.filter((w) => norm(w.nom) === norm(it.nom));
     if (m.length === 1) return m[0].id;
   }
+  // Mateix nom i un cognom que comença igual (per si s'ha retocat el nom a la fitxa)
+  if (it.cognom1) {
+    const c1 = norm(it.cognom1);
+    m = act.filter((w) => norm(w.nom) === norm(it.nom) && w.cognom1 && (norm(w.cognom1).startsWith(c1) || c1.startsWith(norm(w.cognom1))));
+    if (m.length === 1) return m[0].id;
+    // Mateix nom i el cognom en qualsevol part del nom complet
+    m = act.filter((w) => norm(w.nom) === norm(it.nom) && norm(fullName(w)).includes(c1));
+    if (m.length === 1) return m[0].id;
+  }
+  // En un fitxer de repàs (no toca noms) no es crea ningú si no ho diu expressament
+  if (it.canviar_nom === false && it.crear !== true) return '';
   return it.crear === false ? '' : 'nou';
 }
 
@@ -106,7 +117,11 @@ export default function ImportFitxes({ workers, onClose, onDone }) {
                   </ul>
                 </div>
               )}
-              <p className="muted sm">Als treballadors que ja existeixen se'ls posa el nom complet, el tipus, les àrees, els locals i l'horari. No es toca la contrasenya, el preu ni el sou. Als nous se'ls crea un usuari i una contrasenya.</p>
+              {file.items.every((x) => x.canviar_nom === false) ? (
+                <p className="muted sm">Als treballadors que ja existeixen només se'ls canvia el que porta el fitxer: tipus, àrees, locals i què poden veure. Els noms, l'horari, la contrasenya i el sou no es toquen.</p>
+              ) : (
+                <p className="muted sm">Als treballadors que ja existeixen se'ls posa el nom complet, el tipus, les àrees, els locals i l'horari. No es toca la contrasenya, el preu ni el sou. Als nous se'ls crea un usuari i una contrasenya.</p>
+              )}
               <div className="actions">
                 <button className="btn" onClick={onClose} disabled={busy}>Cancel·lar</button>
                 <button className="btn main" onClick={apply} disabled={busy || dupTargets.length > 0}>{busy ? 'Important...' : `Importar ${rows.filter((r) => r.target).length} fitxes`}</button>
@@ -117,7 +132,7 @@ export default function ImportFitxes({ workers, onClose, onDone }) {
       )}
       {res && (
         <>
-          <p className="info">Fet: {res.actualitzats} fitxes actualitzades, {res.creats.length} treballadors nous, {res.serveis} serveis{res.canvis ? ` i ${res.canvis} canvis de qui va cada dia` : ''}.</p>
+          <p className="info">Fet: {res.actualitzats} fitxes actualitzades, {res.creats.length} {res.creats.length === 1 ? 'treballador nou' : 'treballadors nous'}, {res.serveis} serveis{res.canvis ? ` i ${res.canvis} canvis de qui va cada dia` : ''}.</p>
           {(res.avisos || []).length > 0 && (
             <div className="reminder">
               <strong>No s'han pogut posar:</strong>

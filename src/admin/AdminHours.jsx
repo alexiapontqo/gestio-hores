@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { call } from '../api.js';
+import WorkerPicker from '../WorkerPicker.jsx';
 import HourForm from '../HourForm.jsx';
 import { Empty, ErrorBox, Modal, Seg, Spinner, useLoad, useToast } from '../ui.jsx';
 import { addDays, cmp, defaultPeriod, displayNames, dayShort, fmtH, fmtShort, num, sortWorkers, fullName } from '../util.js';
@@ -47,10 +48,7 @@ export default function AdminHours({ workers, config, today }) {
       </div>
       <PeriodPicker value={period} onChange={setPeriod} today={today} />
       <div className="toolbar">
-        <select value={wf} onChange={(e) => setWf(e.target.value)} aria-label="Treballador">
-          <option value="">Tots els treballadors</option>
-          {sortWorkers(workers).map((w) => <option key={w.id} value={w.id}>{fullName(w)}</option>)}
-        </select>
+        <WorkerPicker workers={workers} value={wf} onChange={setWf} allLabel="Tots els treballadors" placeholder="Cerca un treballador" />
         <select value={tf} onChange={(e) => setTf(e.target.value)} aria-label="Tipus">
           <option value="">Restaurant i càtering</option>
           <option value="restaurant">Només restaurant</option>

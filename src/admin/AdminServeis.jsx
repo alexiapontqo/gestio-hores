@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { call } from '../api.js';
 import { ErrorBox, Field, Modal, Spinner, useLoad, useToast, WeekNav } from '../ui.jsx';
 import CateringPeople from './CateringPeople.jsx';
+import WorkerPicker from '../WorkerPicker.jsx';
 import { addDays, AREES, cap, cmp, DOW_NOM, dayNum, displayNames, fitxaKey, fmtLong, localCls, localCode, mondayOf, monthShort, parse, sortWorkers, tipusLabel, TORN, weekLabel } from '../util.js';
 
 const key = (o) => `${o.dia}|${o.torn}|${o.lloc}`;
@@ -260,10 +261,7 @@ function ServiceModal({ slot, apunts, absencies, workers, names, onClose, onChan
           <div className="sect">
             <h3>Afegir algú directament</h3>
             <div style={{ display: 'flex', gap: 8 }}>
-              <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Treballador">
-                <option value="">Tria un treballador</option>
-                {candidates.map((w) => <option key={w.id} value={w.id}>{names.get(w.id)}{(w.locals || []).includes(slot.lloc) ? ` (${localCode(slot.lloc)})` : ''}</option>)}
-              </select>
+              <WorkerPicker workers={candidates} value={pick} onChange={setPick} label={(w) => names.get(w.id)} extra={(w) => [tipusLabel(w.tipus), ...(w.locals || []).map(localCode)].filter(Boolean).join(' · ')} />
               <button className="btn sm main" disabled={busy || !pick} onClick={() => { setEstat(pick, 'confirmat', 'Afegit i confirmat'); setPick(''); }}>Afegir i confirmar</button>
             </div>
           </div>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { call, session } from '../api.js';
 import { Brand, ErrorBox, Spinner, useLoad } from '../ui.jsx';
-import { ICalendar, IClock, IDish, IGear, ISheet, IUsers } from '../icons.jsx';
+import { ICalendar, IClock, IDish, IGear, IPerson, ISheet, IUsers } from '../icons.jsx';
+import AdminHorariPersona from './AdminHorariPersona.jsx';
 import AdminCaterings from './AdminCaterings.jsx';
 import AdminConfig from './AdminConfig.jsx';
 import AdminHours from './AdminHours.jsx';
@@ -13,6 +14,7 @@ import { todayISO } from '../util.js';
 export default function AdminApp({ onLogout }) {
   const { data, error, reload, setData } = useLoad(() => call('a_boot'), []);
   const [tab, setTab] = useState('serveis');
+  const [persona, setPersona] = useState('');
   const today = todayISO();
   const out = () => { session.clear(); onLogout(); };
 
@@ -27,6 +29,7 @@ export default function AdminApp({ onLogout }) {
     ['serveis', 'Serveis', ICalendar],
     ['caterings', 'Càterings', IDish],
     ['treballadors', 'Treballadors', IUsers],
+    ['persona', 'Horari per persona', IPerson],
     ['hores', 'Hores', IClock],
     ['resum', 'Resum i Excel', ISheet],
     ['config', 'Configuració', IGear],
@@ -45,7 +48,8 @@ export default function AdminApp({ onLogout }) {
       <main className="adm-main">
         {tab === 'serveis' && <AdminServeis workers={workers} config={config} today={today} />}
         {tab === 'caterings' && <AdminCaterings workers={workers} today={today} />}
-        {tab === 'treballadors' && <AdminWorkers workers={workers} setWorkers={setWorkers} config={config} reloadAll={reload} />}
+        {tab === 'treballadors' && <AdminWorkers workers={workers} setWorkers={setWorkers} config={config} reloadAll={reload} onHorari={(id) => { setPersona(id); setTab('persona'); }} />}
+        {tab === 'persona' && <AdminHorariPersona workers={workers} today={today} sel={persona} setSel={setPersona} />}
         {tab === 'hores' && <AdminHours workers={workers} config={config} today={today} />}
         {tab === 'resum' && <Resum workers={workers} config={config} setConfig={setConfig} today={today} />}
         {tab === 'config' && <AdminConfig config={config} setConfig={setConfig} />}

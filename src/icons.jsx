@@ -8,3 +8,4 @@ export const IUsers = () => <svg {...P}><circle cx="9" cy="8.5" r="3.2" /><path 
 export const IGear = () => <svg {...P}><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>;
 export const ISheet = () => <svg {...P}><rect x="4" y="3.5" width="16" height="17" rx="2" /><path d="M4 9h16M4 14.5h16M10 9v11.5" /></svg>;
 export const ICheck = () => <svg {...P} strokeWidth="2.4"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
+export const IPerson = () => <svg {...P}><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M8 3v4M16 3v4" /><circle cx="12" cy="11.5" r="2.2" /><path d="M8.3 17.5a3.8 3.8 0 0 1 7.4 0" /></svg>;

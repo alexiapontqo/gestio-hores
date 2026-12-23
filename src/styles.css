@@ -443,3 +443,20 @@ button.dcat:hover { background: #fff; border-color: var(--band, var(--lx)); }
 @media (max-width: 700px) { .catdet { grid-template-columns: 1fr; } }
 .catdet > .sect { align-content: start; align-self: start; }
 .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* triar treballador amb cerca */
+.wpick { position: relative; min-width: 220px; flex: 1 1 220px; }
+.wpick input { width: 100%; }
+.wpick-list { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 4px); max-height: 300px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--line-2, var(--line)); border-radius: 10px; box-shadow: 0 10px 28px rgba(30, 28, 26, .16); }
+.wpick-list li { padding: 8px 10px; border-radius: 7px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.wpick-list li small { color: var(--muted); font-size: .78rem; }
+.wpick-list li.hi { background: #f1eeea; }
+.wpick-list li.sel { font-weight: 700; }
+.wpick-list li.none { color: var(--muted); cursor: default; }
+
+/* horari per persona (vista d'administració) */
+.hp-wrap { display: grid; gap: 10px; max-width: 520px; }
+.hp-head { display: grid; gap: 2px; }
+.hp-head strong { font-family: var(--display); font-size: 1.2rem; }
+.hp-phone { background: var(--paper, #f6f4f2); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+.modal .wpick-list { position: static; margin-top: 4px; box-shadow: none; max-height: 240px; }

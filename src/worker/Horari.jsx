@@ -7,11 +7,11 @@ function Loc({ l }) {
   return <span className={`loc ${localCls(l)}`}>{l}</span>;
 }
 
-export default function Horari({ worker, today, onGo, canServeis, canCat }) {
+export default function Horari({ worker, today, onGo, canServeis, canCat, load }) {
   const cur = mondayOf(today);
   const [week, setWeek] = useState(cur);
   const end = addDays(week, 6);
-  const { data, loading, error, reload } = useLoad(() => call('w_horari', { from: week, to: end }), [week]);
+  const { data, loading, error, reload } = useLoad(() => (load ? load(week, end) : call('w_horari', { from: week, to: end })), [week, worker.id]);
   const fix = !worker.baixa && (worker.tipus === 'fix' || Object.keys(worker.horari || {}).length > 0);
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
 
@@ -102,7 +102,7 @@ export default function Horari({ worker, today, onGo, canServeis, canCat }) {
       {data && nothing && !fix && (
         <div className="empty">
           Aquesta setmana encara no tens res confirmat.
-          {(canServeis || canCat) && <div style={{ marginTop: 10, display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+          {onGo && (canServeis || canCat) && <div style={{ marginTop: 10, display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
             {canServeis && <button className="btn sm main" onClick={() => onGo('serveis')}>Veure serveis oberts</button>}
             {canCat && <button className="btn sm ghost" onClick={() => onGo('cat')}>Veure càterings</button>}
           </div>}

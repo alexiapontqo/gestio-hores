@@ -254,23 +254,28 @@ const W = {
 
   // El meu horari: horari fix + serveis i càterings confirmats
   async w_horari(s, p) {
-    const r = range(p, 62);
-    const [apunts, disp, serveis, abs] = await Promise.all([
-      list('apunts', { treballador: s.worker.id, dia: r }),
-      list('disp_cat', { treballador: s.worker.id, dia: r }),
-      list('serveis', { dia: r }),
-      list('absencies', { treballador: s.worker.id, dia: r }),
-    ]);
-    const tancats = serveis.filter((x) => x.local_tancat).map((x) => ({ dia: x.dia, torn: x.torn, lloc: x.lloc }));
-    const conf = disp.filter((d) => d.confirmat);
-    const cats = [];
-    for (const d of conf) {
-      const c = await get(d.catering);
-      if (c && c._col === 'caterings') cats.push(strip(c));
-    }
-    return { horari: s.worker.baixa ? {} : s.worker.horari || {}, baixa: !!s.worker.baixa, serveis: apunts.filter((a) => a.confirmat).map(strip), caterings: cats, tancats, absencies: abs.map(strip) };
+    return horariOf(s.worker, p);
   },
 };
+
+// Horari d'una persona tal com el veu ella: el seu fix, serveis i càterings confirmats, festius i dies que no hi va
+async function horariOf(w, p) {
+  const r = range(p, 62);
+  const [apunts, disp, serveis, abs] = await Promise.all([
+    list('apunts', { treballador: w.id, dia: r }),
+    list('disp_cat', { treballador: w.id, dia: r }),
+    list('serveis', { dia: r }),
+    list('absencies', { treballador: w.id, dia: r }),
+  ]);
+  const tancats = serveis.filter((x) => x.local_tancat).map((x) => ({ dia: x.dia, torn: x.torn, lloc: x.lloc }));
+  const conf = disp.filter((d) => d.confirmat);
+  const cats = [];
+  for (const d of conf) {
+    const c = await get(d.catering);
+    if (c && c._col === 'caterings') cats.push(strip(c));
+  }
+  return { horari: w.baixa ? {} : w.horari || {}, baixa: !!w.baixa, serveis: apunts.filter((a) => a.confirmat).map(strip), caterings: cats, tancats, absencies: abs.map(strip) };
+}
 
 /* ================= FITXA ================= */
 const txt = (v, n) => String(v ?? '').trim().slice(0, n);
@@ -389,6 +394,11 @@ const A = {
     return { deleted: true };
   },
 
+  async a_horari(s, p) {
+    const w = await get(p.treballador);
+    if (!w || w._col !== 'treballadors') throw bad('Treballador no trobat.');
+    return horariOf(w, p);
+  },
   async a_hours(s, p) {
     return (await list('hores', { dia: range(p, 400) })).map(strip);
   },

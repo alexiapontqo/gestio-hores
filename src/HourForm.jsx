@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Field } from './ui.jsx';
+import WorkerPicker from './WorkerPicker.jsx';
 import { calcHores, catLabel, catSort, fmtH, fmtLong, lastUsed, rememberUsed, sortWorkers, fullName } from './util.js';
 
 // Formulari compartit entre treballador i administrador.
@@ -75,12 +76,7 @@ export default function HourForm({ kind, config, caterings = [], initial, bounds
 
       {workers && (
         <Field label="Treballador">
-          <select value={f.treballador} onChange={set('treballador')} disabled={!!initial?.id}>
-            <option value="">Selecciona...</option>
-            {sortWorkers(workers).map((w) => (
-              <option key={w.id} value={w.id}>{fullName(w)}</option>
-            ))}
-          </select>
+          <WorkerPicker workers={workers} value={f.treballador} onChange={(id) => setF((x) => ({ ...x, treballador: id }))} disabled={!!initial?.id} />
         </Field>
       )}
 

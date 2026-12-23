@@ -184,7 +184,7 @@ function MiniHorari({ h }) {
   );
 }
 
-export default function AdminWorkers({ workers, setWorkers, config, reloadAll }) {
+export default function AdminWorkers({ workers, setWorkers, config, reloadAll, onHorari }) {
   const toast = useToast();
   const [q, setQ] = useState('');
   const [view, setView] = useState('tots');
@@ -264,6 +264,7 @@ export default function AdminWorkers({ workers, setWorkers, config, reloadAll })
       </section>
       {modal && (
         <Modal title={modal.initial ? fullName(modal.initial) : 'Afegir treballador'} onClose={() => setModal(null)} wide>
+          {modal.initial && onHorari && <p style={{ marginTop: -4 }}><button className="link" onClick={() => { setModal(null); onHorari(modal.initial.id); }}>Veure el seu horari tal com el veu</button></p>}
           <WorkerForm initial={modal.initial} workers={workers} config={config} onSave={save} onDelete={del} onCancel={() => setModal(null)} />
         </Modal>
       )}
